@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/RecipeHub.Api/RecipeHub.Api.csproj" />
+    <Project Path="src/RecipeHub.Core/RecipeHub.Core.csproj" />
+    <Project Path="src/RecipeHub.Infrastructure/RecipeHub.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/RecipeHub.Api.Tests/RecipeHub.Api.Tests.csproj" />
+  </Folder>
+</Solution>
