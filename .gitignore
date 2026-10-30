@@ -480,3 +480,8 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+
+# Frontend generated files
+frontend/node_modules/
+frontend/dist/
+frontend/package-lock.json
