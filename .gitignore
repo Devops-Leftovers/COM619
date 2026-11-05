@@ -484,4 +484,3 @@ $RECYCLE.BIN/
 # Frontend generated files
 frontend/node_modules/
 frontend/dist/
-frontend/package-lock.json
