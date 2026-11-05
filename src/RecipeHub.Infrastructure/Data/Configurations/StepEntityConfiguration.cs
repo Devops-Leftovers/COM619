@@ -16,6 +16,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 using RecipeHub.Core.Entities;
+using RecipeHub.Infrastructure.Data.Seed;
 
 namespace RecipeHub.Infrastructure.Data.Configurations
 {
@@ -27,6 +28,8 @@ namespace RecipeHub.Infrastructure.Data.Configurations
                 .Property(s => s.Instruction)
                 .IsRequired()
                 .HasMaxLength(2000);
+
+            builder.HasData(SeedData.Steps);
         }
 
     }

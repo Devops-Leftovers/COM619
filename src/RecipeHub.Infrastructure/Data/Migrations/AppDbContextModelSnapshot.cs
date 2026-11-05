@@ -54,6 +54,436 @@ namespace RecipeHub.Infrastructure.Data.Migrations
                     b.HasIndex("RecipeId");
 
                     b.ToTable("Ingredients");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Amount = 400m,
+                            Name = "Rigatoni pasta",
+                            RecipeId = 1,
+                            SortOrder = 1,
+                            Unit = "g"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Amount = 2m,
+                            Name = "Olive oil",
+                            RecipeId = 1,
+                            SortOrder = 2,
+                            Unit = "tbsp"
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Amount = 3m,
+                            Name = "Garlic cloves, finely sliced",
+                            RecipeId = 1,
+                            SortOrder = 3
+                        },
+                        new
+                        {
+                            Id = 4,
+                            Amount = 400m,
+                            Name = "Crushed tomatoes",
+                            RecipeId = 1,
+                            SortOrder = 4,
+                            Unit = "g"
+                        },
+                        new
+                        {
+                            Id = 5,
+                            Amount = 120m,
+                            Name = "Double cream",
+                            RecipeId = 1,
+                            SortOrder = 5,
+                            Unit = "ml"
+                        },
+                        new
+                        {
+                            Id = 6,
+                            Amount = 60m,
+                            Name = "Parmesan, finely grated",
+                            RecipeId = 1,
+                            SortOrder = 6,
+                            Unit = "g"
+                        },
+                        new
+                        {
+                            Id = 7,
+                            Amount = 0.5m,
+                            Name = "Unwaxed lemon",
+                            RecipeId = 1,
+                            SortOrder = 7
+                        },
+                        new
+                        {
+                            Id = 8,
+                            Amount = 1m,
+                            Name = "Fresh basil",
+                            RecipeId = 1,
+                            SortOrder = 8,
+                            Unit = "handful"
+                        },
+                        new
+                        {
+                            Id = 9,
+                            Amount = 250m,
+                            Name = "Red lentils",
+                            RecipeId = 2,
+                            SortOrder = 1,
+                            Unit = "g"
+                        },
+                        new
+                        {
+                            Id = 10,
+                            Amount = 1m,
+                            Name = "Onion",
+                            RecipeId = 2,
+                            SortOrder = 2
+                        },
+                        new
+                        {
+                            Id = 11,
+                            Amount = 2m,
+                            Name = "Carrots",
+                            RecipeId = 2,
+                            SortOrder = 3
+                        },
+                        new
+                        {
+                            Id = 12,
+                            Amount = 2m,
+                            Name = "Garlic cloves",
+                            RecipeId = 2,
+                            SortOrder = 4
+                        },
+                        new
+                        {
+                            Id = 13,
+                            Amount = 900m,
+                            Name = "Vegetable stock",
+                            RecipeId = 2,
+                            SortOrder = 5,
+                            Unit = "ml"
+                        },
+                        new
+                        {
+                            Id = 14,
+                            Amount = 200m,
+                            Name = "Chopped tomatoes",
+                            RecipeId = 2,
+                            SortOrder = 6,
+                            Unit = "g"
+                        },
+                        new
+                        {
+                            Id = 15,
+                            Amount = 1m,
+                            Name = "Ground cumin",
+                            RecipeId = 2,
+                            SortOrder = 7,
+                            Unit = "tsp"
+                        },
+                        new
+                        {
+                            Id = 16,
+                            Amount = 0.5m,
+                            Name = "Turmeric",
+                            RecipeId = 2,
+                            SortOrder = 8,
+                            Unit = "tsp"
+                        },
+                        new
+                        {
+                            Id = 17,
+                            Amount = 0.5m,
+                            Name = "Lemon",
+                            RecipeId = 2,
+                            SortOrder = 9
+                        },
+                        new
+                        {
+                            Id = 18,
+                            Amount = 400m,
+                            Name = "Ripe tomatoes",
+                            RecipeId = 3,
+                            SortOrder = 1,
+                            Unit = "g"
+                        },
+                        new
+                        {
+                            Id = 19,
+                            Amount = 150m,
+                            Name = "Day-old bread",
+                            RecipeId = 3,
+                            SortOrder = 2,
+                            Unit = "g"
+                        },
+                        new
+                        {
+                            Id = 20,
+                            Amount = 0.5m,
+                            Name = "Cucumber",
+                            RecipeId = 3,
+                            SortOrder = 3
+                        },
+                        new
+                        {
+                            Id = 21,
+                            Amount = 0.5m,
+                            Name = "Red onion",
+                            RecipeId = 3,
+                            SortOrder = 4
+                        },
+                        new
+                        {
+                            Id = 22,
+                            Amount = 1m,
+                            Name = "Fresh basil",
+                            RecipeId = 3,
+                            SortOrder = 5,
+                            Unit = "handful"
+                        },
+                        new
+                        {
+                            Id = 23,
+                            Amount = 3m,
+                            Name = "Olive oil",
+                            RecipeId = 3,
+                            SortOrder = 6,
+                            Unit = "tbsp"
+                        },
+                        new
+                        {
+                            Id = 24,
+                            Amount = 1m,
+                            Name = "Red wine vinegar",
+                            RecipeId = 3,
+                            SortOrder = 7,
+                            Unit = "tbsp"
+                        },
+                        new
+                        {
+                            Id = 25,
+                            Name = "Salt and pepper",
+                            RecipeId = 3,
+                            SortOrder = 8,
+                            Unit = "to taste"
+                        },
+                        new
+                        {
+                            Id = 26,
+                            Amount = 800m,
+                            Name = "Mixed vegetables",
+                            RecipeId = 4,
+                            SortOrder = 1,
+                            Unit = "g"
+                        },
+                        new
+                        {
+                            Id = 27,
+                            Amount = 500m,
+                            Name = "Pasta",
+                            RecipeId = 4,
+                            SortOrder = 2,
+                            Unit = "g"
+                        },
+                        new
+                        {
+                            Id = 28,
+                            Amount = 500m,
+                            Name = "Tomato sauce",
+                            RecipeId = 4,
+                            SortOrder = 3,
+                            Unit = "ml"
+                        },
+                        new
+                        {
+                            Id = 29,
+                            Amount = 150m,
+                            Name = "Mixed salad leaves",
+                            RecipeId = 4,
+                            SortOrder = 4,
+                            Unit = "g"
+                        },
+                        new
+                        {
+                            Id = 30,
+                            Amount = 200m,
+                            Name = "Cherry tomatoes",
+                            RecipeId = 4,
+                            SortOrder = 5,
+                            Unit = "g"
+                        },
+                        new
+                        {
+                            Id = 31,
+                            Amount = 3m,
+                            Name = "Olive oil",
+                            RecipeId = 4,
+                            SortOrder = 6,
+                            Unit = "tbsp"
+                        },
+                        new
+                        {
+                            Id = 32,
+                            Amount = 3m,
+                            Name = "Garlic cloves",
+                            RecipeId = 4,
+                            SortOrder = 7
+                        },
+                        new
+                        {
+                            Id = 33,
+                            Amount = 1m,
+                            Name = "Dried oregano",
+                            RecipeId = 4,
+                            SortOrder = 8,
+                            Unit = "tsp"
+                        },
+                        new
+                        {
+                            Id = 34,
+                            Amount = 120m,
+                            Name = "Mixed salad leaves",
+                            RecipeId = 5,
+                            SortOrder = 1,
+                            Unit = "g"
+                        },
+                        new
+                        {
+                            Id = 35,
+                            Amount = 0.5m,
+                            Name = "Cucumber",
+                            RecipeId = 5,
+                            SortOrder = 2
+                        },
+                        new
+                        {
+                            Id = 36,
+                            Amount = 1m,
+                            Name = "Carrot",
+                            RecipeId = 5,
+                            SortOrder = 3
+                        },
+                        new
+                        {
+                            Id = 37,
+                            Amount = 150m,
+                            Name = "Cherry tomatoes",
+                            RecipeId = 5,
+                            SortOrder = 4,
+                            Unit = "g"
+                        },
+                        new
+                        {
+                            Id = 38,
+                            Amount = 1m,
+                            Name = "Apple",
+                            RecipeId = 5,
+                            SortOrder = 5
+                        },
+                        new
+                        {
+                            Id = 39,
+                            Amount = 2m,
+                            Name = "Pumpkin seeds",
+                            RecipeId = 5,
+                            SortOrder = 6,
+                            Unit = "tbsp"
+                        },
+                        new
+                        {
+                            Id = 40,
+                            Amount = 2m,
+                            Name = "Olive oil",
+                            RecipeId = 5,
+                            SortOrder = 7,
+                            Unit = "tbsp"
+                        },
+                        new
+                        {
+                            Id = 41,
+                            Amount = 1m,
+                            Name = "Lemon juice",
+                            RecipeId = 5,
+                            SortOrder = 8,
+                            Unit = "tbsp"
+                        },
+                        new
+                        {
+                            Id = 42,
+                            Amount = 1m,
+                            Name = "Sweet potato",
+                            RecipeId = 6,
+                            SortOrder = 1,
+                            Unit = "large"
+                        },
+                        new
+                        {
+                            Id = 43,
+                            Amount = 1m,
+                            Name = "Chickpeas",
+                            RecipeId = 6,
+                            SortOrder = 2,
+                            Unit = "tin (400 g)"
+                        },
+                        new
+                        {
+                            Id = 44,
+                            Amount = 200m,
+                            Name = "Broccoli",
+                            RecipeId = 6,
+                            SortOrder = 3,
+                            Unit = "g"
+                        },
+                        new
+                        {
+                            Id = 45,
+                            Amount = 200m,
+                            Name = "Cooked quinoa",
+                            RecipeId = 6,
+                            SortOrder = 4,
+                            Unit = "g"
+                        },
+                        new
+                        {
+                            Id = 46,
+                            Amount = 2m,
+                            Name = "Olive oil",
+                            RecipeId = 6,
+                            SortOrder = 5,
+                            Unit = "tbsp"
+                        },
+                        new
+                        {
+                            Id = 47,
+                            Amount = 1m,
+                            Name = "Smoked paprika",
+                            RecipeId = 6,
+                            SortOrder = 6,
+                            Unit = "tsp"
+                        },
+                        new
+                        {
+                            Id = 48,
+                            Amount = 2m,
+                            Name = "Tahini",
+                            RecipeId = 6,
+                            SortOrder = 7,
+                            Unit = "tbsp"
+                        },
+                        new
+                        {
+                            Id = 49,
+                            Amount = 1m,
+                            Name = "Lemon juice",
+                            RecipeId = 6,
+                            SortOrder = 8,
+                            Unit = "tbsp"
+                        });
                 });
 
             modelBuilder.Entity("RecipeHub.Core.Entities.Recipe", b =>
@@ -98,6 +528,80 @@ namespace RecipeHub.Infrastructure.Data.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Recipes");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            AuthorId = "seed-maya",
+                            CookingTimeMinutes = 35,
+                            CreatedAt = new DateTime(2026, 11, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "A silky, comforting tomato pasta with garlic, parmesan, and a bright finish of lemon. Weeknight-friendly and endlessly satisfying.",
+                            IsPublic = true,
+                            Servings = 4,
+                            Title = "Creamy tomato rigatoni",
+                            UpdatedAt = new DateTime(2026, 11, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = 2,
+                            AuthorId = "seed-sam",
+                            CookingTimeMinutes = 45,
+                            CreatedAt = new DateTime(2026, 11, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "A hearty golden lentil soup with warming spices, tomatoes and a fresh lemon finish.",
+                            IsPublic = true,
+                            Servings = 4,
+                            Title = "Golden lentil soup",
+                            UpdatedAt = new DateTime(2026, 11, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = 3,
+                            AuthorId = "seed-leah",
+                            CookingTimeMinutes = 20,
+                            CreatedAt = new DateTime(2026, 11, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "A fresh Italian-style tomato and bread salad with basil and a tangy dressing.",
+                            IsPublic = true,
+                            Servings = 2,
+                            Title = "Herby tomato panzanella",
+                            UpdatedAt = new DateTime(2026, 11, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = 4,
+                            AuthorId = "seed-jamie",
+                            CookingTimeMinutes = 60,
+                            CreatedAt = new DateTime(2026, 11, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "A generous sharing meal with roasted vegetables, pasta and a colourful side salad.",
+                            IsPublic = true,
+                            Servings = 6,
+                            Title = "Sunday sharing table",
+                            UpdatedAt = new DateTime(2026, 11, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = 5,
+                            AuthorId = "seed-priya",
+                            CookingTimeMinutes = 15,
+                            CreatedAt = new DateTime(2026, 11, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "A crunchy, refreshing salad packed with colourful vegetables and a simple lemon dressing.",
+                            IsPublic = true,
+                            Servings = 2,
+                            Title = "Garden crunch salad",
+                            UpdatedAt = new DateTime(2026, 11, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = 6,
+                            AuthorId = "seed-noah",
+                            CookingTimeMinutes = 40,
+                            CreatedAt = new DateTime(2026, 11, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "A nourishing plant-based bowl with roasted seasonal vegetables and a creamy tahini dressing.",
+                            IsPublic = true,
+                            Servings = 2,
+                            Title = "Roasted harvest bowl",
+                            UpdatedAt = new DateTime(2026, 11, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        });
                 });
 
             modelBuilder.Entity("RecipeHub.Core.Entities.Step", b =>
@@ -123,7 +627,219 @@ namespace RecipeHub.Infrastructure.Data.Migrations
 
                     b.HasIndex("RecipeId");
 
-                    b.ToTable("Step");
+                    b.ToTable("Steps");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Instruction = "Bring a large pan of well-salted water to the boil. Cook the rigatoni until just al dente, reserving a mugful of pasta water.",
+                            RecipeId = 1,
+                            StepNumber = 1
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Instruction = "Warm the olive oil in a wide pan. Add the garlic and cook gently for one minute until fragrant, taking care not to brown it.",
+                            RecipeId = 1,
+                            StepNumber = 2
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Instruction = "Pour in the tomatoes, season generously, and simmer for 12–15 minutes until glossy and reduced.",
+                            RecipeId = 1,
+                            StepNumber = 3
+                        },
+                        new
+                        {
+                            Id = 4,
+                            Instruction = "Lower the heat and stir in the cream, parmesan, and a splash of pasta water. Add the rigatoni and toss until every piece is coated.",
+                            RecipeId = 1,
+                            StepNumber = 4
+                        },
+                        new
+                        {
+                            Id = 5,
+                            Instruction = "Finish with lemon zest, a squeeze of juice, torn basil, black pepper, and a little more parmesan.",
+                            RecipeId = 1,
+                            StepNumber = 5
+                        },
+                        new
+                        {
+                            Id = 6,
+                            Instruction = "Rinse the lentils and finely chop the onion and carrots.",
+                            RecipeId = 2,
+                            StepNumber = 1
+                        },
+                        new
+                        {
+                            Id = 7,
+                            Instruction = "Soften the onion and carrots in a little oil; add garlic, cumin and turmeric.",
+                            RecipeId = 2,
+                            StepNumber = 2
+                        },
+                        new
+                        {
+                            Id = 8,
+                            Instruction = "Stir in lentils, tomatoes and vegetable stock.",
+                            RecipeId = 2,
+                            StepNumber = 3
+                        },
+                        new
+                        {
+                            Id = 9,
+                            Instruction = "Simmer for about 25–30 minutes until the lentils are tender.",
+                            RecipeId = 2,
+                            StepNumber = 4
+                        },
+                        new
+                        {
+                            Id = 10,
+                            Instruction = "Season, add lemon juice and serve warm.",
+                            RecipeId = 2,
+                            StepNumber = 5
+                        },
+                        new
+                        {
+                            Id = 11,
+                            Instruction = "Tear the bread into bite-size pieces and toast lightly if soft.",
+                            RecipeId = 3,
+                            StepNumber = 1
+                        },
+                        new
+                        {
+                            Id = 12,
+                            Instruction = "Chop the tomatoes and cucumber and thinly slice the red onion.",
+                            RecipeId = 3,
+                            StepNumber = 2
+                        },
+                        new
+                        {
+                            Id = 13,
+                            Instruction = "Whisk together oil, vinegar, salt and pepper.",
+                            RecipeId = 3,
+                            StepNumber = 3
+                        },
+                        new
+                        {
+                            Id = 14,
+                            Instruction = "Toss the vegetables and bread with the dressing.",
+                            RecipeId = 3,
+                            StepNumber = 4
+                        },
+                        new
+                        {
+                            Id = 15,
+                            Instruction = "Fold in basil and let stand for 5 minutes before serving.",
+                            RecipeId = 3,
+                            StepNumber = 5
+                        },
+                        new
+                        {
+                            Id = 16,
+                            Instruction = "Heat the oven to 200°C and cut the vegetables into chunks.",
+                            RecipeId = 4,
+                            StepNumber = 1
+                        },
+                        new
+                        {
+                            Id = 17,
+                            Instruction = "Toss vegetables with olive oil, garlic and oregano; roast for 30–35 minutes.",
+                            RecipeId = 4,
+                            StepNumber = 2
+                        },
+                        new
+                        {
+                            Id = 18,
+                            Instruction = "Cook pasta in salted water and heat the tomato sauce separately.",
+                            RecipeId = 4,
+                            StepNumber = 3
+                        },
+                        new
+                        {
+                            Id = 19,
+                            Instruction = "Combine the cooked pasta and sauce, then arrange with the roasted vegetables.",
+                            RecipeId = 4,
+                            StepNumber = 4
+                        },
+                        new
+                        {
+                            Id = 20,
+                            Instruction = "Prepare the side salad and serve everything on the table to share.",
+                            RecipeId = 4,
+                            StepNumber = 5
+                        },
+                        new
+                        {
+                            Id = 21,
+                            Instruction = "Wash and dry the salad leaves.",
+                            RecipeId = 5,
+                            StepNumber = 1
+                        },
+                        new
+                        {
+                            Id = 22,
+                            Instruction = "Slice the cucumber and apple, grate the carrot and halve the tomatoes.",
+                            RecipeId = 5,
+                            StepNumber = 2
+                        },
+                        new
+                        {
+                            Id = 23,
+                            Instruction = "Whisk olive oil with lemon juice and a pinch of salt.",
+                            RecipeId = 5,
+                            StepNumber = 3
+                        },
+                        new
+                        {
+                            Id = 24,
+                            Instruction = "Toss the vegetables and apple in a large bowl.",
+                            RecipeId = 5,
+                            StepNumber = 4
+                        },
+                        new
+                        {
+                            Id = 25,
+                            Instruction = "Sprinkle with pumpkin seeds and add the dressing just before serving.",
+                            RecipeId = 5,
+                            StepNumber = 5
+                        },
+                        new
+                        {
+                            Id = 26,
+                            Instruction = "Heat the oven to 200°C and dice the sweet potato.",
+                            RecipeId = 6,
+                            StepNumber = 1
+                        },
+                        new
+                        {
+                            Id = 27,
+                            Instruction = "Drain chickpeas; toss with sweet potato, broccoli, oil and smoked paprika.",
+                            RecipeId = 6,
+                            StepNumber = 2
+                        },
+                        new
+                        {
+                            Id = 28,
+                            Instruction = "Roast for 25–30 minutes until vegetables are tender.",
+                            RecipeId = 6,
+                            StepNumber = 3
+                        },
+                        new
+                        {
+                            Id = 29,
+                            Instruction = "Whisk tahini with lemon juice and a little water to make a dressing.",
+                            RecipeId = 6,
+                            StepNumber = 4
+                        },
+                        new
+                        {
+                            Id = 30,
+                            Instruction = "Divide quinoa between bowls, add roast vegetables and drizzle with dressing.",
+                            RecipeId = 6,
+                            StepNumber = 5
+                        });
                 });
 
             modelBuilder.Entity("RecipeHub.Core.Entities.Ingredient", b =>

@@ -13,7 +13,9 @@
 // limitations under the License.
 
 using System;
+
 using Microsoft.EntityFrameworkCore;
+
 using RecipeHub.Core.Entities;
 
 
@@ -22,9 +24,9 @@ namespace RecipeHub.Infrastructure.Data
 {
     public class AppDbContext : DbContext
     {
-        public AppDbContext(DbContextOptions<AppDbContext> options) : base(options) {}
+        public AppDbContext(DbContextOptions<AppDbContext> options) : base(options) { }
 
-        public DbSet<Recipe> Recipes 
+        public DbSet<Recipe> Recipes
         {
             get
             {
@@ -37,6 +39,14 @@ namespace RecipeHub.Infrastructure.Data
             get
             {
                 return Set<Ingredient>();
+            }
+        }
+
+        public DbSet<Step> Steps
+        {
+            get
+            {
+                return Set<Step>();
             }
         }
 

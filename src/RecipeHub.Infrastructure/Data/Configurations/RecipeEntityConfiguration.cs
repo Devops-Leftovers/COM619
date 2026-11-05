@@ -14,11 +14,13 @@
 
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
 using RecipeHub.Core.Entities;
+using RecipeHub.Infrastructure.Data.Seed;
 
 namespace RecipeHub.Infrastructure.Data.Configurations
 {
-    public class RecipeEntityConfiguration : IEntityTypeConfiguration<Recipe> 
+    public class RecipeEntityConfiguration : IEntityTypeConfiguration<Recipe>
     {
         public void Configure(EntityTypeBuilder<Recipe> builder)
         {
@@ -30,8 +32,10 @@ namespace RecipeHub.Infrastructure.Data.Configurations
             builder
                 .Property(r => r.Description)
                 .HasMaxLength(2000);
+
+            builder.HasData(SeedData.Recipes);
         }
-    
+
     }
 
 }
