@@ -21,6 +21,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\RecipeHub.Api\RecipeHub.Api.csproj" />
+    <ProjectReference Include="..\..\src\RecipeHub.Infrastructure\RecipeHub.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>
