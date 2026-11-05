@@ -1,8 +1,37 @@
 import { useState, type FormEvent, type ReactNode } from "react"
 
-type Screen = "home" | "login" | "register" | "detail" | "my-recipes" | "create" | "edit" | "settings" | "favourites" | "design-system"
+type Screen =
+  | "home"
+  | "login"
+  | "register"
+  | "detail"
+  | "my-recipes"
+  | "create"
+  | "edit"
+  | "settings"
+  | "favourites"
+  | "design-system"
 
-type IconName = "search" | "clock" | "heart" | "bookmark" | "user" | "plus" | "edit" | "trash" | "chevron" | "upload" | "leaf" | "sun" | "moon" | "check" | "close" | "message" | "servings" | "globe" | "lock"
+type IconName =
+  | "search"
+  | "clock"
+  | "heart"
+  | "bookmark"
+  | "user"
+  | "plus"
+  | "edit"
+  | "trash"
+  | "chevron"
+  | "upload"
+  | "leaf"
+  | "sun"
+  | "moon"
+  | "check"
+  | "close"
+  | "message"
+  | "servings"
+  | "globe"
+  | "lock"
 
 const photos = {
   pasta:
@@ -69,7 +98,6 @@ const recipes = [
   },
 ]
 
-
 // Demonstration recipe content for the six starter cards; replace with database records when connected.
 type Recipe = (typeof recipes)[number]
 type RecipeInformation = {
@@ -80,41 +108,137 @@ type RecipeInformation = {
 }
 const recipeInformation: Record<string, RecipeInformation> = {
   "Creamy tomato rigatoni": {
-    description: "A silky, comforting tomato pasta with garlic, parmesan, and a bright finish of lemon. Weeknight-friendly and endlessly satisfying.",
+    description:
+      "A silky, comforting tomato pasta with garlic, parmesan, and a bright finish of lemon. Weeknight-friendly and endlessly satisfying.",
     servings: 4,
-    ingredients: [["Rigatoni pasta", "400 g"], ["Olive oil", "2 tbsp"], ["Garlic cloves", "3"], ["Crushed tomatoes", "400 g"], ["Double cream", "120 ml"], ["Parmesan", "60 g"], ["Lemon", "½"], ["Fresh basil", "1 handful"]],
-    method: ["Boil the pasta in salted water until al dente, reserving a cup of cooking water.", "Warm the oil and gently cook the sliced garlic for a minute.", "Add the tomatoes and simmer for 12–15 minutes.", "Stir in cream and parmesan, then toss in the pasta with a splash of pasta water.", "Finish with lemon zest, fresh basil and black pepper."]
+    ingredients: [
+      ["Rigatoni pasta", "400 g"],
+      ["Olive oil", "2 tbsp"],
+      ["Garlic cloves", "3"],
+      ["Crushed tomatoes", "400 g"],
+      ["Double cream", "120 ml"],
+      ["Parmesan", "60 g"],
+      ["Lemon", "½"],
+      ["Fresh basil", "1 handful"],
+    ],
+    method: [
+      "Boil the pasta in salted water until al dente, reserving a cup of cooking water.",
+      "Warm the oil and gently cook the sliced garlic for a minute.",
+      "Add the tomatoes and simmer for 12–15 minutes.",
+      "Stir in cream and parmesan, then toss in the pasta with a splash of pasta water.",
+      "Finish with lemon zest, fresh basil and black pepper.",
+    ],
   },
   "Golden lentil soup": {
-    description: "A hearty golden lentil soup with warming spices, tomatoes and a fresh lemon finish.",
+    description:
+      "A hearty golden lentil soup with warming spices, tomatoes and a fresh lemon finish.",
     servings: 4,
-    ingredients: [["Red lentils", "250 g"], ["Onion", "1"], ["Carrots", "2"], ["Garlic cloves", "2"], ["Vegetable stock", "900 ml"], ["Chopped tomatoes", "200 g"], ["Ground cumin", "1 tsp"], ["Turmeric", "½ tsp"], ["Lemon", "½"]],
-    method: ["Rinse the lentils and finely chop the onion and carrots.", "Soften the onion and carrots in a little oil; add garlic, cumin and turmeric.", "Stir in lentils, tomatoes and vegetable stock.", "Simmer for about 25–30 minutes until the lentils are tender.", "Season, add lemon juice and serve warm."]
+    ingredients: [
+      ["Red lentils", "250 g"],
+      ["Onion", "1"],
+      ["Carrots", "2"],
+      ["Garlic cloves", "2"],
+      ["Vegetable stock", "900 ml"],
+      ["Chopped tomatoes", "200 g"],
+      ["Ground cumin", "1 tsp"],
+      ["Turmeric", "½ tsp"],
+      ["Lemon", "½"],
+    ],
+    method: [
+      "Rinse the lentils and finely chop the onion and carrots.",
+      "Soften the onion and carrots in a little oil; add garlic, cumin and turmeric.",
+      "Stir in lentils, tomatoes and vegetable stock.",
+      "Simmer for about 25–30 minutes until the lentils are tender.",
+      "Season, add lemon juice and serve warm.",
+    ],
   },
   "Herby tomato panzanella": {
     description: "A fresh Italian-style tomato and bread salad with basil and a tangy dressing.",
     servings: 2,
-    ingredients: [["Ripe tomatoes", "400 g"], ["Day-old bread", "150 g"], ["Cucumber", "½"], ["Red onion", "½"], ["Fresh basil", "1 handful"], ["Olive oil", "3 tbsp"], ["Red wine vinegar", "1 tbsp"], ["Salt and pepper", "To taste"]],
-    method: ["Tear the bread into bite-size pieces and toast lightly if soft.", "Chop the tomatoes and cucumber and thinly slice the red onion.", "Whisk together oil, vinegar, salt and pepper.", "Toss the vegetables and bread with the dressing.", "Fold in basil and let stand for 5 minutes before serving."]
+    ingredients: [
+      ["Ripe tomatoes", "400 g"],
+      ["Day-old bread", "150 g"],
+      ["Cucumber", "½"],
+      ["Red onion", "½"],
+      ["Fresh basil", "1 handful"],
+      ["Olive oil", "3 tbsp"],
+      ["Red wine vinegar", "1 tbsp"],
+      ["Salt and pepper", "To taste"],
+    ],
+    method: [
+      "Tear the bread into bite-size pieces and toast lightly if soft.",
+      "Chop the tomatoes and cucumber and thinly slice the red onion.",
+      "Whisk together oil, vinegar, salt and pepper.",
+      "Toss the vegetables and bread with the dressing.",
+      "Fold in basil and let stand for 5 minutes before serving.",
+    ],
   },
   "Sunday sharing table": {
-    description: "A generous sharing meal with roasted vegetables, pasta and a colourful side salad.",
+    description:
+      "A generous sharing meal with roasted vegetables, pasta and a colourful side salad.",
     servings: 6,
-    ingredients: [["Mixed vegetables", "800 g"], ["Pasta", "500 g"], ["Tomato sauce", "500 ml"], ["Mixed salad leaves", "150 g"], ["Cherry tomatoes", "200 g"], ["Olive oil", "3 tbsp"], ["Garlic cloves", "3"], ["Dried oregano", "1 tsp"]],
-    method: ["Heat the oven to 200°C and cut the vegetables into chunks.", "Toss vegetables with olive oil, garlic and oregano; roast for 30–35 minutes.", "Cook pasta in salted water and heat the tomato sauce separately.", "Combine the cooked pasta and sauce, then arrange with the roasted vegetables.", "Prepare the side salad and serve everything on the table to share."]
+    ingredients: [
+      ["Mixed vegetables", "800 g"],
+      ["Pasta", "500 g"],
+      ["Tomato sauce", "500 ml"],
+      ["Mixed salad leaves", "150 g"],
+      ["Cherry tomatoes", "200 g"],
+      ["Olive oil", "3 tbsp"],
+      ["Garlic cloves", "3"],
+      ["Dried oregano", "1 tsp"],
+    ],
+    method: [
+      "Heat the oven to 200°C and cut the vegetables into chunks.",
+      "Toss vegetables with olive oil, garlic and oregano; roast for 30–35 minutes.",
+      "Cook pasta in salted water and heat the tomato sauce separately.",
+      "Combine the cooked pasta and sauce, then arrange with the roasted vegetables.",
+      "Prepare the side salad and serve everything on the table to share.",
+    ],
   },
   "Garden crunch salad": {
-    description: "A crunchy, refreshing salad packed with colourful vegetables and a simple lemon dressing.",
+    description:
+      "A crunchy, refreshing salad packed with colourful vegetables and a simple lemon dressing.",
     servings: 2,
-    ingredients: [["Mixed salad leaves", "120 g"], ["Cucumber", "½"], ["Carrot", "1"], ["Cherry tomatoes", "150 g"], ["Apple", "1"], ["Pumpkin seeds", "2 tbsp"], ["Olive oil", "2 tbsp"], ["Lemon juice", "1 tbsp"]],
-    method: ["Wash and dry the salad leaves.", "Slice the cucumber and apple, grate the carrot and halve the tomatoes.", "Whisk olive oil with lemon juice and a pinch of salt.", "Toss the vegetables and apple in a large bowl.", "Sprinkle with pumpkin seeds and add the dressing just before serving."]
+    ingredients: [
+      ["Mixed salad leaves", "120 g"],
+      ["Cucumber", "½"],
+      ["Carrot", "1"],
+      ["Cherry tomatoes", "150 g"],
+      ["Apple", "1"],
+      ["Pumpkin seeds", "2 tbsp"],
+      ["Olive oil", "2 tbsp"],
+      ["Lemon juice", "1 tbsp"],
+    ],
+    method: [
+      "Wash and dry the salad leaves.",
+      "Slice the cucumber and apple, grate the carrot and halve the tomatoes.",
+      "Whisk olive oil with lemon juice and a pinch of salt.",
+      "Toss the vegetables and apple in a large bowl.",
+      "Sprinkle with pumpkin seeds and add the dressing just before serving.",
+    ],
   },
   "Roasted harvest bowl": {
-    description: "A nourishing plant-based bowl with roasted seasonal vegetables and a creamy tahini dressing.",
+    description:
+      "A nourishing plant-based bowl with roasted seasonal vegetables and a creamy tahini dressing.",
     servings: 2,
-    ingredients: [["Sweet potato", "1 large"], ["Chickpeas", "1 tin (400 g)"], ["Broccoli", "200 g"], ["Cooked quinoa", "200 g"], ["Olive oil", "2 tbsp"], ["Smoked paprika", "1 tsp"], ["Tahini", "2 tbsp"], ["Lemon juice", "1 tbsp"]],
-    method: ["Heat the oven to 200°C and dice the sweet potato.", "Drain chickpeas; toss with sweet potato, broccoli, oil and smoked paprika.", "Roast for 25–30 minutes until vegetables are tender.", "Whisk tahini with lemon juice and a little water to make a dressing.", "Divide quinoa between bowls, add roast vegetables and drizzle with dressing."]
-  }
+    ingredients: [
+      ["Sweet potato", "1 large"],
+      ["Chickpeas", "1 tin (400 g)"],
+      ["Broccoli", "200 g"],
+      ["Cooked quinoa", "200 g"],
+      ["Olive oil", "2 tbsp"],
+      ["Smoked paprika", "1 tsp"],
+      ["Tahini", "2 tbsp"],
+      ["Lemon juice", "1 tbsp"],
+    ],
+    method: [
+      "Heat the oven to 200°C and dice the sweet potato.",
+      "Drain chickpeas; toss with sweet potato, broccoli, oil and smoked paprika.",
+      "Roast for 25–30 minutes until vegetables are tender.",
+      "Whisk tahini with lemon juice and a little water to make a dressing.",
+      "Divide quinoa between bowls, add roast vegetables and drizzle with dressing.",
+    ],
+  },
 }
 
 function Icon({
@@ -329,7 +453,6 @@ function Header({
   screen,
   navigate,
   loggedIn,
-  onLogin,
   darkMode,
   onToggleDarkMode,
   profilePhoto,
@@ -337,7 +460,6 @@ function Header({
   screen: Screen
   navigate: (screen: Screen) => void
   loggedIn: boolean
-  onLogin: () => void
   darkMode: boolean
   onToggleDarkMode: () => void
   profilePhoto: string | null
@@ -358,11 +480,7 @@ function Header({
           {loggedIn && (
             <button
               className={
-                screen === "my-recipes" ||
-                screen === "create" ||
-                screen === "edit"
-                  ? "active"
-                  : ""
+                screen === "my-recipes" || screen === "create" || screen === "edit" ? "active" : ""
               }
               onClick={() => navigate("my-recipes")}
             >
@@ -382,15 +500,12 @@ function Header({
           {!loggedIn && (
             <button
               onClick={() =>
-                document
-                  .getElementById("community-recipes")
-                  ?.scrollIntoView({ behavior: "smooth" })
+                document.getElementById("community-recipes")?.scrollIntoView({ behavior: "smooth" })
               }
             >
               Community recipes
             </button>
           )}
-
         </nav>
 
         <div className="nav-actions">
@@ -398,9 +513,7 @@ function Header({
             type="button"
             className="theme-toggle"
             onClick={onToggleDarkMode}
-            aria-label={
-              darkMode ? "Switch to light mode" : "Switch to dark mode"
-            }
+            aria-label={darkMode ? "Switch to light mode" : "Switch to dark mode"}
             title={darkMode ? "Switch to light mode" : "Switch to dark mode"}
             aria-pressed={darkMode}
           >
@@ -418,7 +531,11 @@ function Header({
                 onClick={() => navigate("settings")}
                 aria-label="Open profile"
               >
-                {profilePhoto ? <img src={profilePhoto} alt="Your profile" className="profile-image" /> : "AC"}
+                {profilePhoto ? (
+                  <img src={profilePhoto} alt="Your profile" className="profile-image" />
+                ) : (
+                  "AC"
+                )}
               </button>
             </>
           ) : (
@@ -427,9 +544,7 @@ function Header({
                 Log in
               </Button>
 
-              <Button onClick={() => navigate("register")}>
-                Join RecipeHub
-              </Button>
+              <Button onClick={() => navigate("register")}>Join RecipeHub</Button>
             </>
           )}
         </div>
@@ -444,7 +559,7 @@ function RecipeCard({
   favourited = false,
   onFavourite,
 }: {
-  recipe: typeof recipes[number]
+  recipe: (typeof recipes)[number]
   onOpen: () => void
   favourited?: boolean
   onFavourite?: () => void
@@ -452,20 +567,14 @@ function RecipeCard({
   return (
     <article className="recipe-card">
       <div className="recipe-image-wrap">
-        <button
-          className="image-button"
-          onClick={onOpen}
-          aria-label={`Open ${recipe.title}`}
-        >
+        <button className="image-button" onClick={onOpen} aria-label={`Open ${recipe.title}`}>
           <img src={recipe.image} alt={recipe.title} />
         </button>
         <span className="category-label">{recipe.tag}</span>
         <button
           className={`save-button ${favourited ? "selected" : ""}`}
           onClick={onFavourite}
-          aria-label={
-            favourited ? "Remove from Favourites" : "Add to Favourite"
-          }
+          aria-label={favourited ? "Remove from Favourites" : "Add to Favourite"}
           data-tooltip={favourited ? "REMOVE FROM FAVOURITES" : "ADD TO FAVOURITE"}
         >
           <Icon name="bookmark" size={18} filled={favourited} />
@@ -490,12 +599,10 @@ function RecipeCard({
 }
 
 function Home({
-  navigate,
   openRecipe,
   favourites,
   toggleFavourite,
 }: {
-  navigate: (screen: Screen) => void
   openRecipe: (recipe: Recipe) => void
   favourites: Set<string>
   toggleFavourite: (title: string) => void
@@ -503,18 +610,17 @@ function Home({
   const [category, setCategory] = useState("All recipes")
   const [searchInput, setSearchInput] = useState("")
   const [searchTerm, setSearchTerm] = useState("")
-  const categories = [
-    "All recipes",
-    "Quick & easy",
-    "Vegetarian",
-  ]
+  const categories = ["All recipes", "Quick & easy", "Vegetarian"]
 
   const visibleRecipes = recipes.filter((recipe) => {
     const term = searchTerm.trim().toLowerCase()
-    const matchesSearch = !term || [recipe.title, recipe.author, recipe.tag]
-      .some((value) => value.toLowerCase().includes(term))
-    const matchesCategory = category === "All recipes" ||
-      (category === "Quick & easy" && (recipe.tag === "Quick" || parseInt(recipe.time, 10) <= 20)) ||
+    const matchesSearch =
+      !term ||
+      [recipe.title, recipe.author, recipe.tag].some((value) => value.toLowerCase().includes(term))
+    const matchesCategory =
+      category === "All recipes" ||
+      (category === "Quick & easy" &&
+        (recipe.tag === "Quick" || parseInt(recipe.time, 10) <= 20)) ||
       (category === "Vegetarian" && ["Vegetarian", "Vegan"].includes(recipe.tag))
     return matchesSearch && matchesCategory
   })
@@ -542,8 +648,7 @@ function Home({
       <section className="hero">
         <div className="hero-copy">
           <span className="eyebrow">
-            <Icon name="leaf" size={16} /> Made by students, shared with
-            everyone
+            <Icon name="leaf" size={16} /> Made by students, shared with everyone
           </span>
           <Heading>
             Good food starts
@@ -551,8 +656,7 @@ function Home({
             with a good idea.
           </Heading>
           <p>
-            Discover reliable recipes, share what you’re cooking, and save
-            favourites for later.
+            Discover reliable recipes, share what you’re cooking, and save favourites for later.
           </p>
           <form className="hero-search" onSubmit={searchRecipes} role="search">
             <Icon name="search" size={21} />
@@ -567,16 +671,8 @@ function Home({
           <p className="search-hint">Popular: one-pot, pasta, vegetarian</p>
         </div>
         <div className="hero-collage" aria-hidden="true">
-          <img
-            className="hero-image hero-image-main"
-            src={photos.feast}
-            alt=""
-          />
-          <img
-            className="hero-image hero-image-small"
-            src={photos.tomato}
-            alt=""
-          />
+          <img className="hero-image hero-image-main" src={photos.feast} alt="" />
+          <img className="hero-image hero-image-small" src={photos.tomato} alt="" />
         </div>
       </section>
       <main className="page-shell section-space" id="community-recipes">
@@ -607,7 +703,9 @@ function Home({
           </p>
         )}
         {visibleRecipes.length === 0 && (
-          <p className="search-empty">No matching recipes found. Try another search or select “View all recipes”.</p>
+          <p className="search-empty">
+            No matching recipes found. Try another search or select “View all recipes”.
+          </p>
         )}
         <div className="recipe-grid">
           {visibleRecipes.map((recipe) => (
@@ -651,9 +749,7 @@ function Auth({
         <div className="auth-quote">
           <span className="eyebrow light">THE RECIPEHUB COMMUNITY</span>
           <Heading as="h2">
-            {register
-              ? "Cook something worth sharing."
-              : "Welcome back to your kitchen."}
+            {register ? "Cook something worth sharing." : "Welcome back to your kitchen."}
           </Heading>
           <p>
             {register
@@ -661,25 +757,15 @@ function Auth({
               : "Your saved recipes, cooking notes, and next delicious idea are waiting."}
           </p>
         </div>
-        <div className="photo-credit">
-          Photography from the RecipeHub community
-        </div>
+        <div className="photo-credit">Photography from the RecipeHub community</div>
       </section>
       <section className="auth-form-side">
         <div className="auth-card">
-          <Button
-            variant="ghost"
-            className="back-button"
-            onClick={() => navigate("home")}
-          >
+          <Button variant="ghost" className="back-button" onClick={() => navigate("home")}>
             ← Back to home
           </Button>
-          <span className="eyebrow plain">
-            {register ? "Create your account" : "Member login"}
-          </span>
-          <Heading as="h1">
-            {register ? "Join RecipeHub" : "Good to see you"}
-          </Heading>
+          <span className="eyebrow plain">{register ? "Create your account" : "Member login"}</span>
+          <Heading as="h1">{register ? "Join RecipeHub" : "Good to see you"}</Heading>
           <p>
             {register
               ? "It only takes a minute to get cooking."
@@ -690,27 +776,15 @@ function Auth({
               <Field
                 label="Full name"
                 placeholder="e.g. Alex Carter"
-                error={
-                  submitted
-                    ? "Please enter your first and last name."
-                    : undefined
-                }
+                error={submitted ? "Please enter your first and last name." : undefined}
               />
             )}
-            <Field
-              label="University email"
-              type="email"
-              placeholder="name@university.edu"
-            />
+            <Field label="University email" type="email" placeholder="name@university.edu" />
             <Field
               label="Password"
               type="password"
               placeholder="At least 8 characters"
-              error={
-                register && submitted
-                  ? "Use 8+ characters with a number."
-                  : undefined
-              }
+              error={register && submitted ? "Use 8+ characters with a number." : undefined}
             />
             {register && (
               <Field
@@ -729,11 +803,7 @@ function Auth({
               </div>
             )}
             <Button type="submit" className="full-button">
-              {register
-                ? submitted
-                  ? "Create account"
-                  : "Continue"
-                : "Log in"}
+              {register ? (submitted ? "Create account" : "Continue") : "Log in"}
             </Button>
           </form>
           <p className="auth-switch">
@@ -762,91 +832,133 @@ function RecipeDetail({
   toggleFavourite: () => void
 }) {
   const details = recipeInformation[recipe.title]
+
   const [likedRecipes, setLikedRecipes] = useState<Set<string>>(new Set())
   const liked = likedRecipes.has(recipe.title)
+
   const [comment, setComment] = useState("")
   const [commentsByRecipe, setCommentsByRecipe] = useState<Record<string, string[]>>({})
   const comments = commentsByRecipe[recipe.title] ?? []
+
   const addComment = () => {
     if (!loggedIn) {
       navigate("register")
       return
     }
+
     if (comment.trim()) {
-      setCommentsByRecipe((current) => ({...current, [recipe.title]: [...(current[recipe.title] ?? []), comment]}))
+      setCommentsByRecipe((current) => ({
+        ...current,
+        [recipe.title]: [...(current[recipe.title] ?? []), comment],
+      }))
       setComment("")
     }
   }
+
   return (
     <main>
       <div className="page-shell detail-top">
         <button className="breadcrumb" onClick={() => navigate("home")}>
-          Recipes <Icon name="chevron" size={14} /> {recipe.tag}{" "}
-          <Icon name="chevron" size={14} /> {recipe.title}
+          Recipes <Icon name="chevron" size={14} /> {recipe.tag} <Icon name="chevron" size={14} />{" "}
+          {recipe.title}
         </button>
+
         <div className="detail-grid">
           <div className="detail-photo">
-            <img
-              src={recipe.image}
-              alt={recipe.title}
-            />
+            <img src={recipe.image} alt={recipe.title} />
             <span className="photo-chip">Community favourite</span>
           </div>
+
           <section className="detail-copy">
             <span className="eyebrow plain">{recipe.tag}</span>
             <Heading>{recipe.title}</Heading>
+
             <p className="detail-description">{details.description}</p>
+
             <div className="author-row">
-              <span className="author-avatar">{recipe.author.split(" ").map((part) => part[0]).join("")}</span>
+              <span className="author-avatar">
+                {recipe.author
+                  .split(" ")
+                  .map((part) => part[0])
+                  .join("")}
+              </span>
+
               <div>
                 <strong>{recipe.author}</strong>
                 <span>Student cook</span>
               </div>
+
               <Button variant="secondary">Follow</Button>
             </div>
+
             <div className="stat-grid">
               <div>
                 <Icon name="clock" />
                 <span>
-                  Cook time<strong>{recipe.time.replace("min", "minutes")}</strong>
+                  Cook time
+                  <strong>{recipe.time.replace("min", "minutes")}</strong>
                 </span>
               </div>
+
               <div>
                 <Icon name="servings" />
                 <span>
-                  Servings<strong>{details.servings} people</strong>
+                  Servings
+                  <strong>{details.servings} people</strong>
                 </span>
               </div>
+
               <div>
                 <Icon name="heart" />
                 <span>
-                  Community<strong>{recipe.likes + (liked ? 1 : 0)} likes</strong>
+                  Community
+                  <strong>{recipe.likes + (liked ? 1 : 0)} likes</strong>
                 </span>
               </div>
             </div>
+
             <div className="detail-actions">
               <Button
-                onClick={() =>
-                  loggedIn ? setLikedRecipes((current) => { const next = new Set(current); liked ? next.delete(recipe.title) : next.add(recipe.title); return next }) : navigate("login")
-                }
+                onClick={() => {
+                  if (!loggedIn) {
+                    navigate("login")
+                    return
+                  }
+
+                  setLikedRecipes((current) => {
+                    const next = new Set(current)
+
+                    if (liked) {
+                      next.delete(recipe.title)
+                    } else {
+                      next.add(recipe.title)
+                    }
+
+                    return next
+                  })
+                }}
                 variant={liked ? "dark" : "primary"}
               >
-                <Icon name="heart" filled={liked} />{" "}
-                {liked ? "Liked" : "Like recipe"}
+                <Icon name="heart" filled={liked} /> {liked ? "Liked" : "Like recipe"}
               </Button>
+
               <Button
                 variant="secondary"
-                onClick={() =>
-                  loggedIn ? toggleFavourite() : navigate("login")
-                }
+                onClick={() => {
+                  if (loggedIn) {
+                    toggleFavourite()
+                  } else {
+                    navigate("login")
+                  }
+                }}
               >
-                <Icon name="bookmark" filled={favourite} />{" "}
-                {favourite ? "Saved" : "Save"}
+                <Icon name="bookmark" filled={favourite} /> {favourite ? "Saved" : "Save"}
               </Button>
             </div>
           </section>
         </div>
       </div>
+
       <div className="recipe-body">
         <div className="recipe-content">
           <section>
@@ -855,8 +967,10 @@ function RecipeDetail({
                 <span className="eyebrow plain">What you’ll need</span>
                 <Heading as="h2">Ingredients</Heading>
               </div>
+
               <span>{details.servings} servings</span>
             </div>
+
             <ul className="ingredient-list">
               {details.ingredients.map(([name, amount]) => (
                 <li key={name}>
@@ -866,9 +980,11 @@ function RecipeDetail({
               ))}
             </ul>
           </section>
+
           <section className="method-section">
             <span className="eyebrow plain">Let’s get cooking</span>
             <Heading as="h2">Method</Heading>
+
             <ol className="steps">
               {details.method.map((step, index) => (
                 <li key={step}>
@@ -878,13 +994,17 @@ function RecipeDetail({
               ))}
             </ol>
           </section>
+
           <section className="comments">
             <span className="eyebrow plain">Community notes</span>
+
             <Heading as="h2">
               Comments <span>{comments.length}</span>
             </Heading>
+
             <div className="comment-compose">
               <span className="author-avatar">{loggedIn ? "AC" : "?"}</span>
+
               <div>
                 <textarea
                   value={comment}
@@ -895,32 +1015,39 @@ function RecipeDetail({
                       : "Log in to join the conversation"
                   }
                 />
+
                 <Button onClick={addComment}>
                   {loggedIn ? "Post comment" : "Log in to comment"}
                 </Button>
               </div>
             </div>
+
             {comments.map((text, index) => (
               <article className="comment" key={`${text}-${index}`}>
-                <span className="author-avatar">
-                  {index === 0 ? "JW" : "AC"}
-                </span>
+                <span className="author-avatar">{index === 0 ? "JW" : "AC"}</span>
+
                 <div>
                   <div className="comment-head">
-                    <strong>
-                      Alex Carter
-                    </strong>
+                    <strong>Alex Carter</strong>
                     <span>Just now</span>
                   </div>
+
                   <p>{text}</p>
+
                   {loggedIn && (
                     <div className="comment-actions">
                       <button>
                         <Icon name="edit" size={15} /> Edit
                       </button>
+
                       <button
                         onClick={() =>
-                          setCommentsByRecipe((current) => ({ ...current, [recipe.title]: (current[recipe.title] ?? []).filter((_, i) => i !== index) }))
+                          setCommentsByRecipe((current) => ({
+                            ...current,
+                            [recipe.title]: (current[recipe.title] ?? []).filter(
+                              (_, i) => i !== index,
+                            ),
+                          }))
                         }
                       >
                         <Icon name="trash" size={15} /> Delete
@@ -1002,15 +1129,11 @@ function MyRecipes({
           <span>Total recipes</span>
         </div>
         <div>
-          <strong>
-            {owned.filter((recipe) => recipe.status === "Public").length}
-          </strong>
+          <strong>{owned.filter((recipe) => recipe.status === "Public").length}</strong>
           <span>Published</span>
         </div>
         <div>
-          <strong>
-            {owned.reduce((total, recipe) => total + recipe.likes, 0)}
-          </strong>
+          <strong>{owned.reduce((total, recipe) => total + recipe.likes, 0)}</strong>
           <span>Total likes</span>
         </div>
       </div>
@@ -1024,28 +1147,20 @@ function MyRecipes({
             <img src={recipe.image} alt={recipe.title} />
             <div className="owned-copy">
               <span className={`status ${recipe.status.toLowerCase()}`}>
-                <Icon
-                  name={recipe.status === "Public" ? "globe" : "lock"}
-                  size={13}
-                />{" "}
+                <Icon name={recipe.status === "Public" ? "globe" : "lock"} size={13} />{" "}
                 {recipe.status}
               </span>
               <Heading as="h3">{recipe.title}</Heading>
               <p>
-                Updated{" "}
-                {recipe.status === "Private" ? "yesterday" : "3 days ago"} ·{" "}
-                {recipe.time} · {recipe.likes} likes
+                Updated {recipe.status === "Private" ? "yesterday" : "3 days ago"} · {recipe.time} ·{" "}
+                {recipe.likes} likes
               </p>
             </div>
             <div className="owned-actions">
               <Button variant="secondary" onClick={() => navigate("edit")}>
                 <Icon name="edit" size={16} /> Edit
               </Button>
-              <Button
-                variant="ghost"
-                className="delete-link"
-                onClick={onDelete}
-              >
+              <Button variant="ghost" className="delete-link" onClick={onDelete}>
                 <Icon name="trash" size={17} /> Delete
               </Button>
             </div>
@@ -1056,8 +1171,12 @@ function MyRecipes({
   )
 }
 
-
-function readImageFile(file: File, maxMB: number, onImage: (data: string) => void, onError: (error: string) => void) {
+function readImageFile(
+  file: File,
+  maxMB: number,
+  onImage: (data: string) => void,
+  onError: (error: string) => void,
+) {
   if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
     onError("Choose a JPG, PNG or WebP image.")
     return
@@ -1128,12 +1247,8 @@ function RecipeEditor({
       <div className="editor-header">
         <div className="page-shell editor-header-inner">
           <div>
-            <button
-              className="breadcrumb"
-              onClick={() => navigate("my-recipes")}
-            >
-              My recipes <Icon name="chevron" size={14} />{" "}
-              {editing ? "Edit recipe" : "New recipe"}
+            <button className="breadcrumb" onClick={() => navigate("my-recipes")}>
+              My recipes <Icon name="chevron" size={14} /> {editing ? "Edit recipe" : "New recipe"}
             </button>
             <Heading>{editing ? "Edit recipe" : "Create a new recipe"}</Heading>
             <p>
@@ -1165,9 +1280,7 @@ function RecipeEditor({
               <span>01</span>
               <div>
                 <Heading as="h2">The basics</Heading>
-                <p>
-                  Give your recipe a name and tell us what makes it special.
-                </p>
+                <p>Give your recipe a name and tell us what makes it special.</p>
               </div>
             </div>
             <Field
@@ -1179,9 +1292,7 @@ function RecipeEditor({
               label="Description"
               textarea
               value={
-                editing
-                  ? "A bright, one-pan orzo with lots of lemon and soft herbs."
-                  : undefined
+                editing ? "A bright, one-pan orzo with lots of lemon and soft herbs." : undefined
               }
               placeholder="Share a short, tempting description…"
             />
@@ -1218,19 +1329,13 @@ function RecipeEditor({
                     placeholder="Quantity  Ingredient"
                     onChange={(e) =>
                       setIngredients(
-                        ingredients.map((item, i) =>
-                          i === index ? e.target.value : item,
-                        ),
+                        ingredients.map((item, i) => (i === index ? e.target.value : item)),
                       )
                     }
                   />
                   {ingredients.length > 1 && (
                     <button
-                      onClick={() =>
-                        setIngredients(
-                          ingredients.filter((_, i) => i !== index),
-                        )
-                      }
+                      onClick={() => setIngredients(ingredients.filter((_, i) => i !== index))}
                     >
                       <Icon name="close" />
                     </button>
@@ -1238,10 +1343,7 @@ function RecipeEditor({
                 </div>
               ))}
             </div>
-            <Button
-              variant="secondary"
-              onClick={() => setIngredients([...ingredients, ""])}
-            >
+            <Button variant="secondary" onClick={() => setIngredients([...ingredients, ""])}>
               <Icon name="plus" /> Add ingredient
             </Button>
           </section>
@@ -1262,29 +1364,18 @@ function RecipeEditor({
                     value={step}
                     placeholder="Describe this step…"
                     onChange={(e) =>
-                      setSteps(
-                        steps.map((item, i) =>
-                          i === index ? e.target.value : item,
-                        ),
-                      )
+                      setSteps(steps.map((item, i) => (i === index ? e.target.value : item)))
                     }
                   />
                   {steps.length > 1 && (
-                    <button
-                      onClick={() =>
-                        setSteps(steps.filter((_, i) => i !== index))
-                      }
-                    >
+                    <button onClick={() => setSteps(steps.filter((_, i) => i !== index))}>
                       <Icon name="close" />
                     </button>
                   )}
                 </div>
               ))}
             </div>
-            <Button
-              variant="secondary"
-              onClick={() => setSteps([...steps, ""])}
-            >
+            <Button variant="secondary" onClick={() => setSteps([...steps, ""])}>
               <Icon name="plus" /> Add step
             </Button>
           </section>
@@ -1294,19 +1385,32 @@ function RecipeEditor({
             <Heading as="h2">Recipe photo</Heading>
             <p>A bright, natural photo helps your recipe stand out.</p>
             <label className={`upload-box ${recipePhoto ? "upload-success" : ""}`}>
-              <input type="file" accept="image/jpeg,image/png,image/webp"
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
                 className="visually-hidden-file"
                 onChange={(event) => {
                   const file = event.target.files?.[0]
-                  if (file) readImageFile(file, 10, image => {
-                    setRecipePhoto(image)
-                    setRecipePhotoName(file.name)
-                  }, setRecipePhotoError)
+                  if (file)
+                    readImageFile(
+                      file,
+                      10,
+                      (image) => {
+                        setRecipePhoto(image)
+                        setRecipePhotoName(file.name)
+                      },
+                      setRecipePhotoError,
+                    )
                   event.target.value = ""
-                }} />
+                }}
+              />
               {recipePhoto ? (
                 <>
-                  <img className="recipe-upload-preview" src={recipePhoto} alt="Selected recipe preview" />
+                  <img
+                    className="recipe-upload-preview"
+                    src={recipePhoto}
+                    alt="Selected recipe preview"
+                  />
                   <strong>Change recipe photo</strong>
                   <small>{recipePhotoName}</small>
                 </>
@@ -1318,7 +1422,11 @@ function RecipeEditor({
                 </>
               )}
             </label>
-            {recipePhotoError && <p className="field-error" role="alert">{recipePhotoError}</p>}
+            {recipePhotoError && (
+              <p className="field-error" role="alert">
+                {recipePhotoError}
+              </p>
+            )}
             <div className="visibility">
               <span className="field-label">Who can see this?</span>
               {(["Public", "Private"] as const).map((option) => (
@@ -1331,14 +1439,10 @@ function RecipeEditor({
                   <span>
                     <strong>{option}</strong>
                     <small>
-                      {option === "Public"
-                        ? "Anyone can find and enjoy it"
-                        : "Only visible to you"}
+                      {option === "Public" ? "Anyone can find and enjoy it" : "Only visible to you"}
                     </small>
                   </span>
-                  <i>
-                    {visibility === option && <Icon name="check" size={14} />}
-                  </i>
+                  <i>{visibility === option && <Icon name="check" size={14} />}</i>
                 </button>
               ))}
             </div>
@@ -1380,9 +1484,7 @@ function Settings({
   const [accountDeleteOpen, setAccountDeleteOpen] = useState(false)
   const [profilePhotoName, setProfilePhotoName] = useState("")
   const [profilePhotoError, setProfilePhotoError] = useState("")
-  const [saveState, setSaveState] = useState<"idle" | "saving" | "saved">(
-    "idle",
-  )
+  const [saveState, setSaveState] = useState<"idle" | "saving" | "saved">("idle")
   const saveSettings = () => {
     setSaveState("saving")
     window.setTimeout(() => {
@@ -1408,10 +1510,22 @@ function Settings({
             <button>
               <Icon name="sun" /> Preferences
             </button>
-            <button onClick={() => document.getElementById("accessibility-settings")?.scrollIntoView({ behavior: "smooth", block: "center" })}>
+            <button
+              onClick={() =>
+                document
+                  .getElementById("accessibility-settings")
+                  ?.scrollIntoView({ behavior: "smooth", block: "center" })
+              }
+            >
               <Icon name="sun" /> Accessibility
             </button>
-            <button onClick={() => document.getElementById("account-privacy-settings")?.scrollIntoView({ behavior: "smooth", block: "center" })}>
+            <button
+              onClick={() =>
+                document
+                  .getElementById("account-privacy-settings")
+                  ?.scrollIntoView({ behavior: "smooth", block: "center" })
+              }
+            >
               <Icon name="lock" /> Account & privacy
             </button>
           </nav>
@@ -1434,8 +1548,7 @@ function Settings({
                 "Saving…"
               ) : (
                 <>
-                  <Icon name="check" />{" "}
-                  {saveState === "saved" ? "Changes saved" : "Save changes"}
+                  <Icon name="check" /> {saveState === "saved" ? "Changes saved" : "Save changes"}
                 </>
               )}
             </Button>
@@ -1445,24 +1558,42 @@ function Settings({
             <p>This information appears alongside your recipes and comments.</p>
             <div className="photo-upload-row">
               <span className="avatar profile-avatar">
-                {profilePhoto ? <img src={profilePhoto} className="profile-image" alt="Your profile" /> : "AC"}
+                {profilePhoto ? (
+                  <img src={profilePhoto} className="profile-image" alt="Your profile" />
+                ) : (
+                  "AC"
+                )}
               </span>
               <div>
                 <label className="btn btn-secondary profile-photo-button">
-                  <Icon name="upload" /> {profilePhoto ? "Change profile photo" : "Upload new photo"}
-                  <input type="file" accept="image/jpeg,image/png,image/webp"
+                  <Icon name="upload" />{" "}
+                  {profilePhoto ? "Change profile photo" : "Upload new photo"}
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
                     className="visually-hidden-file"
                     onChange={(event) => {
                       const file = event.target.files?.[0]
-                      if (file) readImageFile(file, 5, image => {
-                        setProfilePhoto(image)
-                        setProfilePhotoName(file.name)
-                      }, setProfilePhotoError)
+                      if (file)
+                        readImageFile(
+                          file,
+                          5,
+                          (image) => {
+                            setProfilePhoto(image)
+                            setProfilePhotoName(file.name)
+                          },
+                          setProfilePhotoError,
+                        )
                       event.target.value = ""
-                    }} />
+                    }}
+                  />
                 </label>
                 <span>{profilePhotoName || "JPG, PNG or WebP. Max size 5MB."}</span>
-                {profilePhotoError && <span className="field-error" role="alert">{profilePhotoError}</span>}
+                {profilePhotoError && (
+                  <span className="field-error" role="alert">
+                    {profilePhotoError}
+                  </span>
+                )}
               </div>
             </div>
             <div className="settings-fields">
@@ -1505,31 +1636,89 @@ function Settings({
             <p>Adjust RecipeHub to make it easier and more comfortable to use.</p>
             <div className="preference-row">
               <div className="preference-label">
-                <span className="pref-icon"><Icon name={darkMode ? "moon" : "sun"} /></span>
-                <div><strong>Dark mode</strong><span>Switch between light and dark appearance</span></div>
+                <span className="pref-icon">
+                  <Icon name={darkMode ? "moon" : "sun"} />
+                </span>
+                <div>
+                  <strong>Dark mode</strong>
+                  <span>Switch between light and dark appearance</span>
+                </div>
               </div>
-              <button type="button" className={`toggle ${darkMode ? "on" : ""}`} role="switch" aria-checked={darkMode} aria-label="Dark mode" onClick={() => setDarkMode(!darkMode)}><span /></button>
+              <button
+                type="button"
+                className={`toggle ${darkMode ? "on" : ""}`}
+                role="switch"
+                aria-checked={darkMode}
+                aria-label="Dark mode"
+                onClick={() => setDarkMode(!darkMode)}
+              >
+                <span />
+              </button>
             </div>
             <div className="preference-row">
               <div className="preference-label">
-                <span className="pref-icon"><Icon name="globe" /></span>
-                <div><strong>Colour-vision friendly palette</strong><span>Use blue and orange accents for easier colour distinction</span></div>
+                <span className="pref-icon">
+                  <Icon name="globe" />
+                </span>
+                <div>
+                  <strong>Colour-vision friendly palette</strong>
+                  <span>Use blue and orange accents for easier colour distinction</span>
+                </div>
               </div>
-              <button type="button" className={`toggle ${colourVision === "friendly" ? "on" : ""}`} role="switch" aria-checked={colourVision === "friendly"} aria-label="Colour-vision friendly palette" onClick={() => setColourVision(colourVision === "friendly" ? "default" : "friendly")}><span /></button>
+              <button
+                type="button"
+                className={`toggle ${colourVision === "friendly" ? "on" : ""}`}
+                role="switch"
+                aria-checked={colourVision === "friendly"}
+                aria-label="Colour-vision friendly palette"
+                onClick={() =>
+                  setColourVision(colourVision === "friendly" ? "default" : "friendly")
+                }
+              >
+                <span />
+              </button>
             </div>
             <div className="preference-row">
               <div className="preference-label">
-                <span className="pref-icon"><Icon name="user" /></span>
-                <div><strong>Larger text</strong><span>Increase text size throughout RecipeHub</span></div>
+                <span className="pref-icon">
+                  <Icon name="user" />
+                </span>
+                <div>
+                  <strong>Larger text</strong>
+                  <span>Increase text size throughout RecipeHub</span>
+                </div>
               </div>
-              <button type="button" className={`toggle ${largeText ? "on" : ""}`} role="switch" aria-checked={largeText} aria-label="Larger text" onClick={() => setLargeText(!largeText)}><span /></button>
+              <button
+                type="button"
+                className={`toggle ${largeText ? "on" : ""}`}
+                role="switch"
+                aria-checked={largeText}
+                aria-label="Larger text"
+                onClick={() => setLargeText(!largeText)}
+              >
+                <span />
+              </button>
             </div>
             <div className="preference-row">
               <div className="preference-label">
-                <span className="pref-icon"><Icon name="sun" /></span>
-                <div><strong>High contrast</strong><span>Make text and borders more distinct</span></div>
+                <span className="pref-icon">
+                  <Icon name="sun" />
+                </span>
+                <div>
+                  <strong>High contrast</strong>
+                  <span>Make text and borders more distinct</span>
+                </div>
               </div>
-              <button type="button" className={`toggle ${highContrast ? "on" : ""}`} role="switch" aria-checked={highContrast} aria-label="High contrast" onClick={() => setHighContrast(!highContrast)}><span /></button>
+              <button
+                type="button"
+                className={`toggle ${highContrast ? "on" : ""}`}
+                role="switch"
+                aria-checked={highContrast}
+                aria-label="High contrast"
+                onClick={() => setHighContrast(!highContrast)}
+              >
+                <span />
+              </button>
             </div>
           </section>
           <section className="settings-card account-danger-zone" id="account-privacy-settings">
@@ -1538,15 +1727,9 @@ function Settings({
             <div className="danger-zone-row">
               <div>
                 <strong>Delete account</strong>
-                <p>
-                  Account deletion will be available after secure backend
-                  integration.
-                </p>
+                <p>Account deletion will be available after secure backend integration.</p>
               </div>
-              <Button
-                variant="danger"
-                onClick={() => setAccountDeleteOpen(true)}
-              >
+              <Button variant="danger" onClick={() => setAccountDeleteOpen(true)}>
                 <Icon name="trash" size={16} /> Delete account
               </Button>
             </div>
@@ -1569,20 +1752,14 @@ function Settings({
                 </span>
                 <h2 id="account-delete-title">Delete your account?</h2>
                 <p>
-                  This is a prototype. Your account has not been deleted.
-                  Permanent deletion will require secure backend confirmation.
+                  This is a prototype. Your account has not been deleted. Permanent deletion will
+                  require secure backend confirmation.
                 </p>
                 <div className="modal-actions">
-                  <Button
-                    variant="secondary"
-                    onClick={() => setAccountDeleteOpen(false)}
-                  >
+                  <Button variant="secondary" onClick={() => setAccountDeleteOpen(false)}>
                     Cancel
                   </Button>
-                  <Button
-                    variant="danger"
-                    onClick={() => setAccountDeleteOpen(false)}
-                  >
+                  <Button variant="danger" onClick={() => setAccountDeleteOpen(false)}>
                     Close preview
                   </Button>
                 </div>
@@ -1596,12 +1773,10 @@ function Settings({
 }
 
 function Favourites({
-  navigate,
   openRecipe,
   favourites,
   toggleFavourite,
 }: {
-  navigate: (screen: Screen) => void
   openRecipe: (recipe: Recipe) => void
   favourites: Set<string>
   toggleFavourite: (title: string) => void
@@ -1650,10 +1825,7 @@ function DesignSystem({ navigate }: { navigate: (screen: Screen) => void }) {
         <div>
           <span className="eyebrow plain">RecipeHub foundations · v1.0</span>
           <Heading>Design system</Heading>
-          <p>
-            A compact reference for the warm, useful, and community-led
-            RecipeHub interface.
-          </p>
+          <p>A compact reference for the warm, useful, and community-led RecipeHub interface.</p>
         </div>
         <Button variant="secondary" onClick={() => navigate("home")}>
           View live product
@@ -1666,8 +1838,8 @@ function DesignSystem({ navigate }: { navigate: (screen: Screen) => void }) {
           <div>
             <Heading as="h2">Colour</Heading>
             <p>
-              Warm neutrals create an inviting canvas. Herb green signals
-              action, trust, and fresh food.
+              Warm neutrals create an inviting canvas. Herb green signals action, trust, and fresh
+              food.
             </p>
           </div>
         </div>
@@ -1698,8 +1870,7 @@ function DesignSystem({ navigate }: { navigate: (screen: Screen) => void }) {
           <div>
             <Heading as="h2">Typography</Heading>
             <p>
-              DM Serif Display brings warmth to headlines; DM Sans keeps
-              functional content crisp.
+              DM Serif Display brings warmth to headlines; DM Sans keeps functional content crisp.
             </p>
           </div>
         </div>
@@ -1715,8 +1886,7 @@ function DesignSystem({ navigate }: { navigate: (screen: Screen) => void }) {
           <div>
             <span>Body / DM Sans / 16</span>
             <p>
-              A bright, comforting bowl of lemon orzo made for busy weeknights
-              and hungry flatmates.
+              A bright, comforting bowl of lemon orzo made for busy weeknights and hungry flatmates.
             </p>
           </div>
           <div>
@@ -1732,8 +1902,8 @@ function DesignSystem({ navigate }: { navigate: (screen: Screen) => void }) {
           <div>
             <Heading as="h2">Components</Heading>
             <p>
-              Reusable controls use consistent radii, spacing, focus states, and
-              accessible contrast.
+              Reusable controls use consistent radii, spacing, focus states, and accessible
+              contrast.
             </p>
           </div>
         </div>
@@ -1765,8 +1935,8 @@ function DesignSystem({ navigate }: { navigate: (screen: Screen) => void }) {
           <div>
             <Heading as="h2">Recipe card</Heading>
             <p>
-              The core content unit balances appetising imagery, clear
-              authorship, and scannable metadata.
+              The core content unit balances appetising imagery, clear authorship, and scannable
+              metadata.
             </p>
           </div>
         </div>
@@ -1797,20 +1967,9 @@ function DesignSystem({ navigate }: { navigate: (screen: Screen) => void }) {
   )
 }
 
-function DeleteDialog({
-  onCancel,
-  onConfirm,
-}: {
-  onCancel: () => void
-  onConfirm: () => void
-}) {
+function DeleteDialog({ onCancel, onConfirm }: { onCancel: () => void; onConfirm: () => void }) {
   return (
-    <div
-      className="modal-backdrop"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="delete-title"
-    >
+    <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="delete-title">
       <div className="modal">
         <span className="danger-icon">
           <Icon name="trash" size={24} />
@@ -1819,8 +1978,8 @@ function DeleteDialog({
           Delete this recipe?
         </Heading>
         <p>
-          This will permanently remove <strong>Lemon & herb orzo</strong> and
-          its comments. This action cannot be undone.
+          This will permanently remove <strong>Lemon & herb orzo</strong> and its comments. This
+          action cannot be undone.
         </p>
         <div className="modal-actions">
           <Button variant="secondary" onClick={onCancel}>
@@ -1850,11 +2009,7 @@ export default function App() {
   const [deleted, setDeleted] = useState(false)
   const [toast, setToast] = useState("")
   const [favourites, setFavourites] = useState(
-    new Set<string>([
-      "Creamy tomato rigatoni",
-      "Golden lentil soup",
-      "Herby tomato panzanella",
-    ]),
+    new Set<string>(["Creamy tomato rigatoni", "Golden lentil soup", "Herby tomato panzanella"]),
   )
 
   const navigate = (next: Screen) => {
@@ -1877,7 +2032,11 @@ export default function App() {
     }
     setFavourites((current) => {
       const next = new Set(current)
-      next.has(title) ? next.delete(title) : next.add(title)
+      if (next.has(title)) {
+        next.delete(title)
+      } else {
+        next.add(title)
+      }
       return next
     })
   }
@@ -1888,25 +2047,21 @@ export default function App() {
   }
   const authScreen = screen === "login" || screen === "register"
   return (
-    <div className={`app ${dark ? "dark" : ""} ${largeText ? "large-text" : ""} ${highContrast ? "high-contrast" : ""} ${colourVision === "friendly" ? "colour-friendly" : ""}`} >
+    <div
+      className={`app ${dark ? "dark" : ""} ${largeText ? "large-text" : ""} ${highContrast ? "high-contrast" : ""} ${colourVision === "friendly" ? "colour-friendly" : ""}`}
+    >
       {!authScreen && (
         <Header
           screen={screen}
           navigate={navigate}
           loggedIn={loggedIn}
-          onLogin={login}
           darkMode={dark}
           onToggleDarkMode={() => setDark((current) => !current)}
           profilePhoto={profilePhoto}
         />
       )}
       {screen === "home" && (
-        <Home
-          navigate={navigate}
-          openRecipe={openRecipe}
-          favourites={favourites}
-          toggleFavourite={toggleFavourite}
-        />
+        <Home openRecipe={openRecipe} favourites={favourites} toggleFavourite={toggleFavourite} />
       )}
       {authScreen && (
         <button
@@ -1919,12 +2074,8 @@ export default function App() {
           <Icon name={dark ? "sun" : "moon"} size={20} />
         </button>
       )}
-      {screen === "login" && (
-        <Auth mode="login" navigate={navigate} onLogin={login} />
-      )}
-      {screen === "register" && (
-        <Auth mode="register" navigate={navigate} onLogin={login} />
-      )}
+      {screen === "login" && <Auth mode="login" navigate={navigate} onLogin={login} />}
+      {screen === "register" && <Auth mode="register" navigate={navigate} onLogin={login} />}
       {screen === "detail" && (
         <RecipeDetail
           key={selectedRecipe.title}
@@ -1962,10 +2113,30 @@ export default function App() {
           onSave={() => showToast("Recipe changes saved.", "my-recipes")}
         />
       )}
-      {screen === "settings" && <Settings navigate={navigate} largeText={largeText} setLargeText={setLargeText} highContrast={highContrast} setHighContrast={setHighContrast} darkMode={dark} setDarkMode={setDark} colourVision={colourVision} setColourVision={setColourVision} profilePhoto={profilePhoto} setProfilePhoto={setProfilePhoto} onLogout={() => { setLoggedIn(false); setFavourites(new Set()); navigate("home"); setToast("You have logged out."); window.setTimeout(() => setToast(""), 2600) }} />}
+      {screen === "settings" && (
+        <Settings
+          navigate={navigate}
+          largeText={largeText}
+          setLargeText={setLargeText}
+          highContrast={highContrast}
+          setHighContrast={setHighContrast}
+          darkMode={dark}
+          setDarkMode={setDark}
+          colourVision={colourVision}
+          setColourVision={setColourVision}
+          profilePhoto={profilePhoto}
+          setProfilePhoto={setProfilePhoto}
+          onLogout={() => {
+            setLoggedIn(false)
+            setFavourites(new Set())
+            navigate("home")
+            setToast("You have logged out.")
+            window.setTimeout(() => setToast(""), 2600)
+          }}
+        />
+      )}
       {screen === "favourites" && (
         <Favourites
-          navigate={navigate}
           openRecipe={openRecipe}
           favourites={favourites}
           toggleFavourite={toggleFavourite}
