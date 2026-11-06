@@ -17,6 +17,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using RecipeHub.Infrastructure.Identity;
 using RecipeHub.Infrastructure.Data;
+using RecipeHub.Api.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -56,6 +57,7 @@ builder.Services
             ClockSkew = TimeSpan.FromMinutes(1)
         };
     });
+builder.Services.AddScoped<ITokenService, TokenService>();
 
 builder.Services.AddAuthorization();
 
