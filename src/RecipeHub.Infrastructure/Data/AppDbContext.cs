@@ -13,10 +13,12 @@
 // limitations under the License.
 
 using System;
-using Microsoft.EntityFrameworkCore;
+
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
-using RecipeHub.Infrastructure.Identity;
+using Microsoft.EntityFrameworkCore;
+
 using RecipeHub.Core.Entities;
+using RecipeHub.Infrastructure.Identity;
 
 
 

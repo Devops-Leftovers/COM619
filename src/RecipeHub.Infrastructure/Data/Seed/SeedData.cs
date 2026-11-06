@@ -13,6 +13,7 @@
 // limitations under the License.
 
 using RecipeHub.Core.Entities;
+using RecipeHub.Infrastructure.Identity;
 
 namespace RecipeHub.Infrastructure.Data.Seed
 {
@@ -207,6 +208,31 @@ namespace RecipeHub.Infrastructure.Data.Seed
             new Step { Id = 28, RecipeId = 6, StepNumber = 3, Instruction = "Roast for 25–30 minutes until vegetables are tender." },
             new Step { Id = 29, RecipeId = 6, StepNumber = 4, Instruction = "Whisk tahini with lemon juice and a little water to make a dressing." },
             new Step { Id = 30, RecipeId = 6, StepNumber = 5, Instruction = "Divide quinoa between bowls, add roast vegetables and drizzle with dressing." }
+        };
+
+        public static readonly AppUser[] Users =
+        {
+            SeedUser("seed-maya",  "maya.chen@recipehub.test",    "Maya Chen"),
+            SeedUser("seed-sam",   "sam.okafor@recipehub.test",   "Sam Okafor"),
+            SeedUser("seed-leah",  "leah.martin@recipehub.test",  "Leah Martin"),
+            SeedUser("seed-jamie", "jamie.liu@recipehub.test",    "Jamie Liu"),
+            SeedUser("seed-priya", "priya.shah@recipehub.test",   "Priya Shah"),
+            SeedUser("seed-noah",  "noah.williams@recipehub.test","Noah Williams")
+        };
+
+        private static AppUser SeedUser(string id, string email, string displayName) => new AppUser
+        {
+            Id = id,
+            UserName = email,
+            NormalizedUserName = email.ToUpperInvariant(),
+            Email = email,
+            NormalizedEmail = email.ToUpperInvariant(),
+            EmailConfirmed = true,
+            DisplayName = displayName,
+            Bio = "Student cook",
+            CreatedAt = SeedDate,
+            SecurityStamp = $"{id}-security-stamp",
+            ConcurrencyStamp = $"{id}-concurrency-stamp"
         };
     }
 }

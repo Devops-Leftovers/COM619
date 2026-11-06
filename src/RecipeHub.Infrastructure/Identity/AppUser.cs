@@ -18,7 +18,7 @@ namespace RecipeHub.Infrastructure.Identity
 {
     public class AppUser : IdentityUser
     {
-        
+
         public string DisplayName { get; set; } = string.Empty;
 
         public string? Bio { get; set; }
