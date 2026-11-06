@@ -1,0 +1,41 @@
+@RecipeHub.Api_HostAddress = https://localhost:7198
+
+### Health check
+GET {{RecipeHub.Api_HostAddress}}/health
+
+### Register a new user
+POST {{RecipeHub.Api_HostAddress}}/api/auth/register
+Content-Type: application/json
+
+{
+  "displayName": "Alex Carter",
+  "email": "alex@recipehub.test",
+  "password": "Password1",
+  "confirmPassword": "Password1"
+}
+
+### Log in
+# @name login
+POST {{RecipeHub.Api_HostAddress}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "alex@recipehub.test",
+  "password": "Password1"
+}
+
+### Who am I? (uses the token from the login response)
+GET {{RecipeHub.Api_HostAddress}}/api/auth/me
+Authorization: Bearer {{login.response.body.$.token}}
+
+### Who am I? Without a token (should be 401)
+GET {{RecipeHub.Api_HostAddress}}/api/auth/me
+
+### Wrong password (should be 401)
+POST {{RecipeHub.Api_HostAddress}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "alex@recipehub.test",
+  "password": "WrongPassword1"
+}

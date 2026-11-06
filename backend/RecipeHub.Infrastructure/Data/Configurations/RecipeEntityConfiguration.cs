@@ -17,6 +17,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 using RecipeHub.Core.Entities;
 using RecipeHub.Infrastructure.Data.Seed;
+using RecipeHub.Infrastructure.Identity;
 
 namespace RecipeHub.Infrastructure.Data.Configurations
 {
@@ -32,7 +33,12 @@ namespace RecipeHub.Infrastructure.Data.Configurations
             builder
                 .Property(r => r.Description)
                 .HasMaxLength(2000);
+            builder.Property(r => r.AuthorId).IsRequired().HasMaxLength(450);
 
+            builder.HasOne<AppUser>()
+                   .WithMany()
+                   .HasForeignKey(r => r.AuthorId)
+                   .OnDelete(DeleteBehavior.Cascade);
             builder.HasData(SeedData.Recipes);
         }
 

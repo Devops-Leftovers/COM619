@@ -207,7 +207,7 @@ cd COM619
 git checkout develop
 dotnet build
 dotnet test
-dotnet run --project src/RecipeHub.Api
+dotnet run --project backend/RecipeHub.Api
 ```
 
 Then open `https://localhost:<port>/health`. It should return **Healthy**.
