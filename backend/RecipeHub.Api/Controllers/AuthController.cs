@@ -12,9 +12,11 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 using System.Security.Claims;
+
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+
 using RecipeHub.Api.Contracts.Auth;
 using RecipeHub.Api.Services;
 using RecipeHub.Infrastructure.Identity;
