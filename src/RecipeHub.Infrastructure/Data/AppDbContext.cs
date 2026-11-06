@@ -13,16 +13,16 @@
 // limitations under the License.
 
 using System;
-
 using Microsoft.EntityFrameworkCore;
-
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using RecipeHub.Infrastructure.Identity;
 using RecipeHub.Core.Entities;
 
 
 
 namespace RecipeHub.Infrastructure.Data
 {
-    public class AppDbContext : DbContext
+    public class AppDbContext : IdentityDbContext<AppUser>
     {
         public AppDbContext(DbContextOptions<AppDbContext> options) : base(options) { }
 
