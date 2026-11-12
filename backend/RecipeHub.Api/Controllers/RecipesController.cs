@@ -13,8 +13,10 @@
 // limitations under the License.
 
 using System.Security.Claims;
+
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+
 using RecipeHub.Api.Contracts.Recipes;
 using RecipeHub.Infrastructure.Data;
 
