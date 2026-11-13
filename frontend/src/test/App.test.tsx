@@ -1,4 +1,3 @@
-
 import userEvent from "@testing-library/user-event"
 import { describe, expect, it, vi } from "vitest"
 import { render, screen, within } from "@testing-library/react"
@@ -38,9 +37,7 @@ describe("RecipeHub frontend tests", () => {
     await user.type(searchInput, "lentil")
     await user.click(screen.getByRole("button", { name: "Search" }))
 
-    expect(
-      screen.getByRole("button", { name: "Open Golden lentil soup" }),
-    ).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Open Golden lentil soup" })).toBeInTheDocument()
 
     expect(
       screen.queryByRole("button", { name: "Open Creamy tomato rigatoni" }),
@@ -54,13 +51,9 @@ describe("RecipeHub frontend tests", () => {
 
     await user.click(screen.getByRole("button", { name: "Vegetarian" }))
 
-    expect(
-      screen.getByRole("button", { name: "Open Golden lentil soup" }),
-    ).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Open Golden lentil soup" })).toBeInTheDocument()
 
-    expect(
-      screen.getByRole("button", { name: "Open Roasted harvest bowl" }),
-    ).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Open Roasted harvest bowl" })).toBeInTheDocument()
 
     expect(
       screen.queryByRole("button", {
@@ -76,29 +69,21 @@ describe("RecipeHub frontend tests", () => {
 
     await user.click(screen.getByRole("button", { name: "Log in" }))
 
-    expect(
-      screen.getByRole("heading", { name: "Good to see you" }),
-    ).toBeInTheDocument()
+    expect(screen.getByRole("heading", { name: "Good to see you" })).toBeInTheDocument()
 
     await user.type(
       screen.getByRole("textbox", { name: "University email" }),
       "student@university.edu",
     )
 
-    const password = document.querySelector(
-      'input[type="password"]',
-    ) as HTMLInputElement
+    const password = document.querySelector('input[type="password"]') as HTMLInputElement
 
     await user.type(password, "Password123")
 
     await user.click(screen.getByRole("button", { name: "Log in" }))
 
-    expect(
-      screen.getByRole("heading", { name: "My recipes" }),
-    ).toBeInTheDocument()
+    expect(screen.getByRole("heading", { name: "My recipes" })).toBeInTheDocument()
 
-    expect(
-      screen.getByRole("button", { name: "Open profile" }),
-    ).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Open profile" })).toBeInTheDocument()
   })
 })
