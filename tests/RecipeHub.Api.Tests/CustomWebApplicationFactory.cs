@@ -19,6 +19,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
 
 using RecipeHub.Infrastructure.Data;
 
@@ -28,6 +29,7 @@ namespace RecipeHub.Api.Tests
     /// Starts the API in memory for integration tests:
     /// - supplies a test JWT key (CI has no user-secrets)
     /// - replaces SQL Server with an EF Core in-memory database (CI has no SQL Server)
+    /// - creates the database once so the HasData seed (6 recipes, 6 authors) is available
     /// </summary>
     public class CustomWebApplicationFactory : WebApplicationFactory<Program>
     {
@@ -52,6 +54,17 @@ namespace RecipeHub.Api.Tests
                 services.AddDbContext<AppDbContext>(options =>
                     options.UseInMemoryDatabase(_databaseName));
             });
+        }
+
+        protected override IHost CreateHost(IHostBuilder builder)
+        {
+            var host = base.CreateHost(builder);
+
+            // Create the in-memory database so the seed data is inserted.
+            using var scope = host.Services.CreateScope();
+            scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.EnsureCreated();
+
+            return host;
         }
     }
 }

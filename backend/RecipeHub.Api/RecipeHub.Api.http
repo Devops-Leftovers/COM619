@@ -1,5 +1,6 @@
 @RecipeHub.Api_HostAddress = https://localhost:7198
 
+@Live = https://recipehub-api-lucianc-dfbpdvadcndkerhz.switzerlandnorth-01.azurewebsites.net
 ### Health check
 GET {{RecipeHub.Api_HostAddress}}/health
 
@@ -39,3 +40,31 @@ Content-Type: application/json
   "email": "alex@recipehub.test",
   "password": "WrongPassword1"
 }
+
+### LIVE: Health check
+GET {{Live}}/health
+
+### LIVE: Register a new user
+POST {{Live}}/api/auth/register
+Content-Type: application/json
+
+{
+  "displayName": "Alex Carter",
+  "email": "alex1@recipehub.test",
+  "password": "Password1",
+  "confirmPassword": "Password1"
+}
+
+### LIVE: Log in
+# @name liveLogin
+POST {{Live}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "alex1@recipehub.test",
+  "password": "Password1"
+}
+
+### LIVE: Who am I?
+GET {{Live}}/api/auth/me
+Authorization: Bearer {{liveLogin.response.body.$.token}}
