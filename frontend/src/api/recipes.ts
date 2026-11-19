@@ -1,4 +1,3 @@
-
 export interface RecipeSummaryDto {
   id: number
   title: string

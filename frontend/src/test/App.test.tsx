@@ -1,4 +1,3 @@
-
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { render, screen, within } from "@testing-library/react"
@@ -138,9 +137,7 @@ describe("RecipeHub frontend tests", () => {
       name: "Open Golden lentil soup",
     })
 
-    await user.click(
-      screen.getByRole("button", { name: "Vegetarian" }),
-    )
+    await user.click(screen.getByRole("button", { name: "Vegetarian" }))
 
     expect(
       screen.getByRole("button", {
@@ -166,36 +163,24 @@ describe("RecipeHub frontend tests", () => {
 
     render(<App />)
 
-    await user.click(
-      screen.getByRole("button", { name: "Log in" }),
-    )
+    await user.click(screen.getByRole("button", { name: "Log in" }))
 
-    expect(
-      screen.getByRole("heading", { name: "Good to see you" }),
-    ).toBeInTheDocument()
+    expect(screen.getByRole("heading", { name: "Good to see you" })).toBeInTheDocument()
 
     await user.type(
       screen.getByRole("textbox", { name: "University email" }),
       "student@university.edu",
     )
 
-    const password = document.querySelector(
-      'input[type="password"]',
-    ) as HTMLInputElement
+    const password = document.querySelector('input[type="password"]') as HTMLInputElement
 
     await user.type(password, "Password123")
 
-    await user.click(
-      screen.getByRole("button", { name: "Log in" }),
-    )
+    await user.click(screen.getByRole("button", { name: "Log in" }))
 
-    expect(
-      screen.getByRole("heading", { name: "My recipes" }),
-    ).toBeInTheDocument()
+    expect(screen.getByRole("heading", { name: "My recipes" })).toBeInTheDocument()
 
-    expect(
-      screen.getByRole("button", { name: "Open profile" }),
-    ).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Open profile" })).toBeInTheDocument()
   })
 
   it("allows a logged-in user to like and unlike a recipe", async () => {
@@ -203,28 +188,20 @@ describe("RecipeHub frontend tests", () => {
 
     render(<App />)
 
-    await user.click(
-      screen.getByRole("button", { name: "Log in" }),
-    )
+    await user.click(screen.getByRole("button", { name: "Log in" }))
 
     await user.type(
       screen.getByRole("textbox", { name: "University email" }),
       "student@university.edu",
     )
 
-    const password = document.querySelector(
-      'input[type="password"]',
-    ) as HTMLInputElement
+    const password = document.querySelector('input[type="password"]') as HTMLInputElement
 
     await user.type(password, "Password123")
 
-    await user.click(
-      screen.getByRole("button", { name: "Log in" }),
-    )
+    await user.click(screen.getByRole("button", { name: "Log in" }))
 
-    await user.click(
-      screen.getByRole("button", { name: "Discover" }),
-    )
+    await user.click(screen.getByRole("button", { name: "Discover" }))
 
     const recipeButton = await screen.findByRole("button", {
       name: "Open Creamy tomato rigatoni",
@@ -255,15 +232,11 @@ describe("RecipeHub frontend tests", () => {
   })
 
   it("displays an error when the recipe API fails", async () => {
-    vi.mocked(getRecipes).mockRejectedValueOnce(
-      new Error("API unavailable"),
-    )
+    vi.mocked(getRecipes).mockRejectedValueOnce(new Error("API unavailable"))
 
     render(<App />)
 
-    expect(
-      await screen.findByRole("alert"),
-    ).toHaveTextContent(
+    expect(await screen.findByRole("alert")).toHaveTextContent(
       "Couldn't load recipes. Check that the RecipeHub API is running.",
     )
   })

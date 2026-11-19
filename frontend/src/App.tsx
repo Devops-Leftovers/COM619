@@ -622,9 +622,20 @@ function RecipeCard({
             aria-label={`${liked ? "Unlike" : "Like"} ${recipe.title}`}
             aria-pressed={liked}
             title={liked ? "Unlike recipe" : "Like recipe"}
-            style={{ display: "inline-flex", alignItems: "center", gap: 6, cursor: "pointer", background: "none", border: 0, padding: 0, color: "inherit", font: "inherit" }}
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 6,
+              cursor: "pointer",
+              background: "none",
+              border: 0,
+              padding: 0,
+              color: "inherit",
+              font: "inherit",
+            }}
           >
-            <Icon name="heart" size={16} filled={liked} /> {recipe.likes === null ? (liked ? "Liked" : "—") : recipe.likes + (liked ? 1 : 0)}
+            <Icon name="heart" size={16} filled={liked} />{" "}
+            {recipe.likes === null ? (liked ? "Liked" : "—") : recipe.likes + (liked ? 1 : 0)}
           </button>
         </div>
       </div>
@@ -746,25 +757,35 @@ function Home({
             {searchTerm && ` for “${searchTerm.trim()}”`}
           </p>
         )}
-        {recipesLoading && <p className="search-results-status" role="status">Loading recipes…</p>}
-        {recipesError && <p className="search-empty" role="alert">{recipesError}</p>}
+        {recipesLoading && (
+          <p className="search-results-status" role="status">
+            Loading recipes…
+          </p>
+        )}
+        {recipesError && (
+          <p className="search-empty" role="alert">
+            {recipesError}
+          </p>
+        )}
         {!recipesLoading && !recipesError && visibleRecipes.length === 0 && (
           <p className="search-empty">
             No matching recipes found. Try another search or select “View all recipes”.
           </p>
         )}
         <div className="recipe-grid">
-          {!recipesLoading && !recipesError && visibleRecipes.map((recipe) => (
-            <RecipeCard
-              key={recipe.title}
-              recipe={recipe}
-              onOpen={() => openRecipe(recipe)}
-              favourited={favourites.has(recipe.title)}
-              onFavourite={() => toggleFavourite(recipe.title)}
-              liked={likedRecipes.has(recipe.title)}
-              onLike={() => toggleLike(recipe.title)}
-            />
-          ))}
+          {!recipesLoading &&
+            !recipesError &&
+            visibleRecipes.map((recipe) => (
+              <RecipeCard
+                key={recipe.title}
+                recipe={recipe}
+                onOpen={() => openRecipe(recipe)}
+                favourited={favourites.has(recipe.title)}
+                onFavourite={() => toggleFavourite(recipe.title)}
+                liked={likedRecipes.has(recipe.title)}
+                onLike={() => toggleLike(recipe.title)}
+              />
+            ))}
         </div>
       </main>
     </>
@@ -884,7 +905,7 @@ function RecipeDetail({
   toggleLike: () => void
 }) {
   const [details, setDetails] = useState<RecipeInformation | null>(
-    recipe.id === undefined ? recipeInformation[recipe.title] ?? null : null,
+    recipe.id === undefined ? (recipeInformation[recipe.title] ?? null) : null,
   )
   const [detailError, setDetailError] = useState<string | null>(null)
 
@@ -909,7 +930,9 @@ function RecipeDetail({
       .catch(() => {
         if (!cancelled) setDetailError("Couldn't load recipe details from the server.")
       })
-    return () => { cancelled = true }
+    return () => {
+      cancelled = true
+    }
   }, [recipe.id])
 
   const [comment, setComment] = useState("")
@@ -931,8 +954,18 @@ function RecipeDetail({
     }
   }
 
-  if (detailError) return <main className="page-shell section-space" role="alert">{detailError}</main>
-  if (!details) return <main className="page-shell section-space" role="status">Loading recipe details…</main>
+  if (detailError)
+    return (
+      <main className="page-shell section-space" role="alert">
+        {detailError}
+      </main>
+    )
+  if (!details)
+    return (
+      <main className="page-shell section-space" role="status">
+        Loading recipe details…
+      </main>
+    )
 
   return (
     <main>
@@ -991,16 +1024,19 @@ function RecipeDetail({
                 <Icon name="heart" />
                 <span>
                   Community
-                  <strong>{recipe.likes === null ? (liked ? "You liked this recipe" : "Likes unavailable") : `${recipe.likes + (liked ? 1 : 0)} likes`}</strong>
+                  <strong>
+                    {recipe.likes === null
+                      ? liked
+                        ? "You liked this recipe"
+                        : "Likes unavailable"
+                      : `${recipe.likes + (liked ? 1 : 0)} likes`}
+                  </strong>
                 </span>
               </div>
             </div>
 
             <div className="detail-actions">
-              <Button
-                onClick={toggleLike}
-                variant={liked ? "dark" : "primary"}
-              >
+              <Button onClick={toggleLike} variant={liked ? "dark" : "primary"}>
                 <Icon name="heart" filled={liked} /> {liked ? "Liked" : "Like recipe"}
               </Button>
 
@@ -2078,12 +2114,15 @@ export default function App() {
         if (!cancelled) setAvailableRecipes(result.items.map(mapApiRecipe))
       })
       .catch(() => {
-        if (!cancelled) setRecipesError("Couldn't load recipes. Check that the RecipeHub API is running.")
+        if (!cancelled)
+          setRecipesError("Couldn't load recipes. Check that the RecipeHub API is running.")
       })
       .finally(() => {
         if (!cancelled) setRecipesLoading(false)
       })
-    return () => { cancelled = true }
+    return () => {
+      cancelled = true
+    }
   }, [])
   const [selectedRecipe, setSelectedRecipe] = useState<Recipe>(recipes[0])
   const [loggedIn, setLoggedIn] = useState(false)
