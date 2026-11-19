@@ -1,5 +1,5 @@
-import { useState, type FormEvent, type ReactNode } from "react"
-
+import { useEffect, useState, type FormEvent, type ReactNode } from "react"
+import { getRecipes, type RecipeSummaryDto } from "./api/recipes"
 type Screen =
   | "home"
   | "login"
@@ -1996,6 +1996,17 @@ function DeleteDialog({ onCancel, onConfirm }: { onCancel: () => void; onConfirm
 
 export default function App() {
   const [screen, setScreen] = useState<Screen>("home")
+
+  useEffect(() => {
+    getRecipes()
+      .then((result) => {
+        const apiRecipes: RecipeSummaryDto[] = result.items
+        console.log("RecipeHub API recipes:", apiRecipes)
+      })
+      .catch((error) => {
+        console.error("Failed to load RecipeHub recipes:", error)
+      })
+  }, [])
   const [selectedRecipe, setSelectedRecipe] = useState<Recipe>(recipes[0])
   const [loggedIn, setLoggedIn] = useState(false)
   const [profilePhoto, setProfilePhoto] = useState<string | null>(null)
