@@ -117,11 +117,15 @@ describe("RecipeHub frontend tests", () => {
     await user.click(screen.getByRole("button", { name: "Search" }))
 
     expect(
-      screen.getByRole("button", { name: "Open Golden lentil soup" }),
+      screen.getByRole("button", {
+        name: "Open Golden lentil soup",
+      }),
     ).toBeInTheDocument()
 
     expect(
-      screen.queryByRole("button", { name: "Open Creamy tomato rigatoni" }),
+      screen.queryByRole("button", {
+        name: "Open Creamy tomato rigatoni",
+      }),
     ).not.toBeInTheDocument()
   })
 
@@ -134,14 +138,20 @@ describe("RecipeHub frontend tests", () => {
       name: "Open Golden lentil soup",
     })
 
-    await user.click(screen.getByRole("button", { name: "Vegetarian" }))
+    await user.click(
+      screen.getByRole("button", { name: "Vegetarian" }),
+    )
 
     expect(
-      screen.getByRole("button", { name: "Open Golden lentil soup" }),
+      screen.getByRole("button", {
+        name: "Open Golden lentil soup",
+      }),
     ).toBeInTheDocument()
 
     expect(
-      screen.getByRole("button", { name: "Open Roasted harvest bowl" }),
+      screen.getByRole("button", {
+        name: "Open Roasted harvest bowl",
+      }),
     ).toBeInTheDocument()
 
     expect(
@@ -156,7 +166,9 @@ describe("RecipeHub frontend tests", () => {
 
     render(<App />)
 
-    await user.click(screen.getByRole("button", { name: "Log in" }))
+    await user.click(
+      screen.getByRole("button", { name: "Log in" }),
+    )
 
     expect(
       screen.getByRole("heading", { name: "Good to see you" }),
@@ -173,7 +185,9 @@ describe("RecipeHub frontend tests", () => {
 
     await user.type(password, "Password123")
 
-    await user.click(screen.getByRole("button", { name: "Log in" }))
+    await user.click(
+      screen.getByRole("button", { name: "Log in" }),
+    )
 
     expect(
       screen.getByRole("heading", { name: "My recipes" }),
@@ -181,6 +195,62 @@ describe("RecipeHub frontend tests", () => {
 
     expect(
       screen.getByRole("button", { name: "Open profile" }),
+    ).toBeInTheDocument()
+  })
+
+  it("allows a logged-in user to like and unlike a recipe", async () => {
+    const user = userEvent.setup()
+
+    render(<App />)
+
+    await user.click(
+      screen.getByRole("button", { name: "Log in" }),
+    )
+
+    await user.type(
+      screen.getByRole("textbox", { name: "University email" }),
+      "student@university.edu",
+    )
+
+    const password = document.querySelector(
+      'input[type="password"]',
+    ) as HTMLInputElement
+
+    await user.type(password, "Password123")
+
+    await user.click(
+      screen.getByRole("button", { name: "Log in" }),
+    )
+
+    await user.click(
+      screen.getByRole("button", { name: "Discover" }),
+    )
+
+    const recipeButton = await screen.findByRole("button", {
+      name: "Open Creamy tomato rigatoni",
+    })
+
+    const card = within(recipeButton.closest("article")!)
+
+    const likeButton = card.getByRole("button", {
+      name: /^like creamy tomato rigatoni$/i,
+    })
+
+    await user.click(likeButton)
+
+    const unlikeButton = card.getByRole("button", {
+      name: /^unlike creamy tomato rigatoni$/i,
+    })
+
+    expect(unlikeButton).toBeInTheDocument()
+    expect(card.getByText("Liked")).toBeInTheDocument()
+
+    await user.click(unlikeButton)
+
+    expect(
+      card.getByRole("button", {
+        name: /^like creamy tomato rigatoni$/i,
+      }),
     ).toBeInTheDocument()
   })
 

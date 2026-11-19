@@ -581,11 +581,15 @@ function RecipeCard({
   onOpen,
   favourited = false,
   onFavourite,
+  liked = false,
+  onLike,
 }: {
   recipe: Recipe
   onOpen: () => void
   favourited?: boolean
   onFavourite?: () => void
+  liked?: boolean
+  onLike?: () => void
 }) {
   return (
     <article className="recipe-card">
@@ -612,9 +616,16 @@ function RecipeCard({
           <span>
             <Icon name="clock" size={16} /> {recipe.time}
           </span>
-          <span>
-            <Icon name="heart" size={16} /> {recipe.likes ?? "—"}
-          </span>
+          <button
+            type="button"
+            onClick={onLike}
+            aria-label={`${liked ? "Unlike" : "Like"} ${recipe.title}`}
+            aria-pressed={liked}
+            title={liked ? "Unlike recipe" : "Like recipe"}
+            style={{ display: "inline-flex", alignItems: "center", gap: 6, cursor: "pointer", background: "none", border: 0, padding: 0, color: "inherit", font: "inherit" }}
+          >
+            <Icon name="heart" size={16} filled={liked} /> {recipe.likes === null ? (liked ? "Liked" : "—") : recipe.likes + (liked ? 1 : 0)}
+          </button>
         </div>
       </div>
     </article>
@@ -628,8 +639,12 @@ function Home({
   openRecipe,
   favourites,
   toggleFavourite,
+  likedRecipes,
+  toggleLike,
 }: {
   availableRecipes: Recipe[]
+  likedRecipes: Set<string>
+  toggleLike: (title: string) => void
   recipesLoading: boolean
   recipesError: string | null
   openRecipe: (recipe: Recipe) => void
@@ -746,6 +761,8 @@ function Home({
               onOpen={() => openRecipe(recipe)}
               favourited={favourites.has(recipe.title)}
               onFavourite={() => toggleFavourite(recipe.title)}
+              liked={likedRecipes.has(recipe.title)}
+              onLike={() => toggleLike(recipe.title)}
             />
           ))}
         </div>
@@ -855,12 +872,16 @@ function RecipeDetail({
   navigate,
   favourite,
   toggleFavourite,
+  liked,
+  toggleLike,
 }: {
   recipe: Recipe
   loggedIn: boolean
   navigate: (screen: Screen) => void
   favourite: boolean
   toggleFavourite: () => void
+  liked: boolean
+  toggleLike: () => void
 }) {
   const [details, setDetails] = useState<RecipeInformation | null>(
     recipe.id === undefined ? recipeInformation[recipe.title] ?? null : null,
@@ -890,9 +911,6 @@ function RecipeDetail({
       })
     return () => { cancelled = true }
   }, [recipe.id])
-
-  const [likedRecipes, setLikedRecipes] = useState<Set<string>>(new Set())
-  const liked = likedRecipes.has(recipe.title)
 
   const [comment, setComment] = useState("")
   const [commentsByRecipe, setCommentsByRecipe] = useState<Record<string, string[]>>({})
@@ -973,31 +991,14 @@ function RecipeDetail({
                 <Icon name="heart" />
                 <span>
                   Community
-                  <strong>{recipe.likes === null ? "Likes unavailable" : `${recipe.likes + (liked ? 1 : 0)} likes`}</strong>
+                  <strong>{recipe.likes === null ? (liked ? "You liked this recipe" : "Likes unavailable") : `${recipe.likes + (liked ? 1 : 0)} likes`}</strong>
                 </span>
               </div>
             </div>
 
             <div className="detail-actions">
               <Button
-                onClick={() => {
-                  if (!loggedIn) {
-                    navigate("login")
-                    return
-                  }
-
-                  setLikedRecipes((current) => {
-                    const next = new Set(current)
-
-                    if (liked) {
-                      next.delete(recipe.title)
-                    } else {
-                      next.add(recipe.title)
-                    }
-
-                    return next
-                  })
-                }}
+                onClick={toggleLike}
                 variant={liked ? "dark" : "primary"}
               >
                 <Icon name="heart" filled={liked} /> {liked ? "Liked" : "Like recipe"}
@@ -1838,11 +1839,15 @@ function Favourites({
   openRecipe,
   favourites,
   toggleFavourite,
+  likedRecipes,
+  toggleLike,
 }: {
   availableRecipes: Recipe[]
   openRecipe: (recipe: Recipe) => void
   favourites: Set<string>
   toggleFavourite: (title: string) => void
+  likedRecipes: Set<string>
+  toggleLike: (title: string) => void
 }) {
   const saved = availableRecipes.filter((recipe) => favourites.has(recipe.title))
   return (
@@ -1873,6 +1878,8 @@ function Favourites({
             onOpen={() => openRecipe(recipe)}
             favourited={favourites.has(recipe.title)}
             onFavourite={() => toggleFavourite(recipe.title)}
+            liked={likedRecipes.has(recipe.title)}
+            onLike={() => toggleLike(recipe.title)}
           />
         ))}
       </div>
@@ -2093,6 +2100,7 @@ export default function App() {
   const [favourites, setFavourites] = useState(
     new Set<string>(["Creamy tomato rigatoni", "Golden lentil soup", "Herby tomato panzanella"]),
   )
+  const [likedRecipes, setLikedRecipes] = useState<Set<string>>(new Set())
 
   const navigate = (next: Screen) => {
     setScreen(next)
@@ -2119,6 +2127,18 @@ export default function App() {
       } else {
         next.add(title)
       }
+      return next
+    })
+  }
+  const toggleLike = (title: string) => {
+    if (!loggedIn) {
+      navigate("login")
+      return
+    }
+    setLikedRecipes((current) => {
+      const next = new Set(current)
+      if (next.has(title)) next.delete(title)
+      else next.add(title)
       return next
     })
   }
@@ -2150,6 +2170,8 @@ export default function App() {
           openRecipe={openRecipe}
           favourites={favourites}
           toggleFavourite={toggleFavourite}
+          likedRecipes={likedRecipes}
+          toggleLike={toggleLike}
         />
       )}
       {authScreen && (
@@ -2173,6 +2195,8 @@ export default function App() {
           navigate={navigate}
           favourite={favourites.has(selectedRecipe.title)}
           toggleFavourite={() => toggleFavourite(selectedRecipe.title)}
+          liked={likedRecipes.has(selectedRecipe.title)}
+          toggleLike={() => toggleLike(selectedRecipe.title)}
         />
       )}
       {screen === "my-recipes" && (
@@ -2218,6 +2242,7 @@ export default function App() {
           onLogout={() => {
             setLoggedIn(false)
             setFavourites(new Set())
+            setLikedRecipes(new Set())
             navigate("home")
             setToast("You have logged out.")
             window.setTimeout(() => setToast(""), 2600)
@@ -2230,6 +2255,8 @@ export default function App() {
           openRecipe={openRecipe}
           favourites={favourites}
           toggleFavourite={toggleFavourite}
+          likedRecipes={likedRecipes}
+          toggleLike={toggleLike}
         />
       )}
       {screen === "design-system" && <DesignSystem navigate={navigate} />}
