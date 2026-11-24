@@ -487,3 +487,6 @@ frontend/node_modules/
 frontend/dist/
 frontend/coverage/
 
+
+# Playwright generated reports
+frontend/playwright-report/
