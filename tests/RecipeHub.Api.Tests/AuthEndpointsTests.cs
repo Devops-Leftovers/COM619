@@ -16,6 +16,9 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+
 using RecipeHub.Api.Contracts.Auth;
 
 namespace RecipeHub.Api.Tests
@@ -23,11 +26,39 @@ namespace RecipeHub.Api.Tests
     public class AuthEndpointsTests : IClassFixture<CustomWebApplicationFactory>
     {
         private const string ValidPassword = "Password1";
+        private readonly CustomWebApplicationFactory _factory;
         private readonly HttpClient _client;
 
         public AuthEndpointsTests(CustomWebApplicationFactory factory)
         {
+            _factory = factory;
             _client = factory.CreateClient();
+        }
+
+        [Theory]
+        [InlineData("https://recipehub.example.test", true)]
+        [InlineData("https://other.example.test", false)]
+        public async Task LoginPreflight_OnlyAllowsConfiguredOrigin(string origin, bool allowed)
+        {
+            using var factory = _factory.WithWebHostBuilder(builder =>
+                builder.UseSetting("Cors:AllowedOrigins:0", "https://recipehub.example.test"));
+            using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
+            {
+                BaseAddress = new Uri("https://localhost")
+            });
+            using var request = new HttpRequestMessage(HttpMethod.Options, "/api/auth/login");
+            request.Headers.Add("Origin", origin);
+            request.Headers.Add("Access-Control-Request-Method", "POST");
+            request.Headers.Add("Access-Control-Request-Headers", "content-type");
+
+            using var response = await client.SendAsync(request);
+
+            Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+            Assert.Equal(allowed, response.Headers.Contains("Access-Control-Allow-Origin"));
+            if (allowed)
+            {
+                Assert.Equal(origin, Assert.Single(response.Headers.GetValues("Access-Control-Allow-Origin")));
+            }
         }
 
         // Each test uses its own email so tests don't affect each other.

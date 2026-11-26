@@ -59,18 +59,30 @@ const mockRecipes = [
 ]
 
 test.beforeEach(async ({ page }) => {
-  await page.route("**/api/recipes", async (route) => {
-    await route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      body: JSON.stringify({
-        items: mockRecipes,
-        page: 1,
-        pageSize: 10,
-        totalCount: mockRecipes.length,
-      }),
-    })
-  })
+  await page.route(
+    (url) => url.pathname === "/api/recipes",
+    async (route) => {
+      const query = new URL(route.request().url()).searchParams
+      const search = query.get("search")?.toLowerCase() ?? ""
+      const page = Number(query.get("page") ?? "1")
+      const pageSize = 3
+      const matches = mockRecipes.filter((recipe) =>
+        [recipe.title, recipe.description, recipe.authorName].some((value) =>
+          value.toLowerCase().includes(search),
+        ),
+      )
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          items: matches.slice((page - 1) * pageSize, page * pageSize),
+          page,
+          pageSize,
+          totalCount: matches.length,
+        }),
+      })
+    },
+  )
 
   await page.route("**/api/recipes/*", async (route) => {
     const id = Number(route.request().url().split("/").pop())
@@ -142,7 +154,7 @@ test.describe("RecipeHub Acceptance Tests", () => {
       }),
     ).toBeVisible()
 
-    await page.getByPlaceholder("Search recipes, categories, or creators").fill("pasta")
+    await page.getByRole("textbox", { name: "Search recipes" }).fill("pasta")
 
     await page.getByRole("button", { name: "Search" }).click()
 
@@ -160,7 +172,7 @@ test.describe("RecipeHub Acceptance Tests", () => {
       }),
     ).toBeVisible()
 
-    await page.getByPlaceholder("Search recipes, categories, or creators").fill("pasta")
+    await page.getByRole("textbox", { name: "Search recipes" }).fill("pasta")
 
     await page.getByRole("button", { name: "Search" }).click()
 

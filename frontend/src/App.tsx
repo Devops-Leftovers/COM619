@@ -660,6 +660,11 @@ function Home({
   availableRecipes,
   recipesLoading,
   recipesError,
+  searchTerm,
+  searchRecipes,
+  totalRecipes,
+  hasMoreRecipes,
+  loadMoreRecipes,
   openRecipe,
   favourites,
   toggleFavourite,
@@ -671,42 +676,43 @@ function Home({
   toggleLike: (title: string) => void
   recipesLoading: boolean
   recipesError: string | null
+  searchTerm: string
+  searchRecipes: (term: string) => void
+  totalRecipes: number
+  hasMoreRecipes: boolean
+  loadMoreRecipes: () => void
   openRecipe: (recipe: Recipe) => void
   favourites: Set<string>
   toggleFavourite: (title: string) => void
 }) {
   const [category, setCategory] = useState("All recipes")
-  const [searchInput, setSearchInput] = useState("")
-  const [searchTerm, setSearchTerm] = useState("")
+  const [searchInput, setSearchInput] = useState(searchTerm)
   const categories = ["All recipes", "Quick & easy", "Vegetarian"]
 
   const visibleRecipes = availableRecipes.filter((recipe) => {
-    const term = searchTerm.trim().toLowerCase()
-    const matchesSearch =
-      !term ||
-      [recipe.title, recipe.author, recipe.tag].some((value) => value.toLowerCase().includes(term))
-    const matchesCategory =
+    return (
       category === "All recipes" ||
       (category === "Quick & easy" &&
         (recipe.tag === "Quick" || parseInt(recipe.time, 10) <= 20)) ||
       (category === "Vegetarian" && ["Vegetarian", "Vegan"].includes(recipe.tag))
-    return matchesSearch && matchesCategory
+    )
   })
+  const resultCount = category === "All recipes" ? totalRecipes : visibleRecipes.length
 
   const showRecipes = () => {
     document.getElementById("community-recipes")?.scrollIntoView({ behavior: "smooth" })
   }
 
-  const searchRecipes = (event: FormEvent<HTMLFormElement>) => {
+  const submitSearch = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    setSearchTerm(searchInput)
+    searchRecipes(searchInput.trim())
     setCategory("All recipes")
     showRecipes()
   }
 
   const viewAllRecipes = () => {
     setSearchInput("")
-    setSearchTerm("")
+    searchRecipes("")
     setCategory("All recipes")
     showRecipes()
   }
@@ -726,17 +732,17 @@ function Home({
           <p>
             Discover reliable recipes, share what you’re cooking, and save favourites for later.
           </p>
-          <form className="hero-search" onSubmit={searchRecipes} role="search">
+          <form className="hero-search" onSubmit={submitSearch} role="search">
             <Icon name="search" size={21} />
             <input
               aria-label="Search recipes"
-              placeholder="Search recipes, categories, or creators"
+              placeholder="Search recipes or creators"
               value={searchInput}
               onChange={(event) => setSearchInput(event.target.value)}
             />
             <Button type="submit">Search</Button>
           </form>
-          <p className="search-hint">Popular: one-pot, pasta, vegetarian</p>
+          <p className="search-hint">Popular: pasta, soup, salad</p>
         </div>
         <div className="hero-collage" aria-hidden="true">
           <img className="hero-image hero-image-main" src={photos.feast} alt="" />
@@ -764,12 +770,15 @@ function Home({
             </button>
           ))}
         </div>
-        {(searchTerm || category !== "All recipes") && (
-          <p className="search-results-status" role="status">
-            {visibleRecipes.length} {visibleRecipes.length === 1 ? "recipe" : "recipes"} found
-            {searchTerm && ` for “${searchTerm.trim()}”`}
-          </p>
-        )}
+        {(!recipesLoading || availableRecipes.length > 0) &&
+          (!recipesError || availableRecipes.length > 0) &&
+          (searchTerm || category !== "All recipes") && (
+            <p className="search-results-status" role="status">
+              {resultCount} {resultCount === 1 ? "recipe" : "recipes"} found
+              {searchTerm && ` for “${searchTerm}”`}
+              {category !== "All recipes" && hasMoreRecipes && " in the recipes loaded so far"}
+            </p>
+          )}
         {recipesLoading && (
           <p className="search-results-status" role="status">
             Loading recipes…
@@ -780,26 +789,29 @@ function Home({
             {recipesError}
           </p>
         )}
-        {!recipesLoading && !recipesError && visibleRecipes.length === 0 && (
+        {!recipesLoading && !recipesError && !hasMoreRecipes && visibleRecipes.length === 0 && (
           <p className="search-empty">
             No matching recipes found. Try another search or select “View all recipes”.
           </p>
         )}
         <div className="recipe-grid">
-          {!recipesLoading &&
-            !recipesError &&
-            visibleRecipes.map((recipe) => (
-              <RecipeCard
-                key={recipe.title}
-                recipe={recipe}
-                onOpen={() => openRecipe(recipe)}
-                favourited={favourites.has(recipe.title)}
-                onFavourite={() => toggleFavourite(recipe.title)}
-                liked={likedRecipes.has(recipe.title)}
-                onLike={() => toggleLike(recipe.title)}
-              />
-            ))}
+          {visibleRecipes.map((recipe) => (
+            <RecipeCard
+              key={recipe.id ?? recipe.title}
+              recipe={recipe}
+              onOpen={() => openRecipe(recipe)}
+              favourited={favourites.has(recipe.title)}
+              onFavourite={() => toggleFavourite(recipe.title)}
+              liked={likedRecipes.has(recipe.title)}
+              onLike={() => toggleLike(recipe.title)}
+            />
+          ))}
         </div>
+        {hasMoreRecipes && (
+          <Button variant="secondary" onClick={loadMoreRecipes} disabled={recipesLoading}>
+            Load more recipes
+          </Button>
+        )}
       </main>
     </>
   )
@@ -2184,26 +2196,56 @@ export default function App() {
   const [screen, setScreen] = useState<Screen>("home")
 
   const [availableRecipes, setAvailableRecipes] = useState<Recipe[]>([])
+  const [knownRecipes, setKnownRecipes] = useState<Map<number, Recipe>>(new Map())
+  const [recipeRequest, setRecipeRequest] = useState({ search: "", page: 1 })
+  const [recipePage, setRecipePage] = useState({ page: 0, pageSize: 12, totalCount: 0 })
   const [recipesLoading, setRecipesLoading] = useState(true)
   const [recipesError, setRecipesError] = useState<string | null>(null)
 
   useEffect(() => {
-    let cancelled = false
-    getRecipes()
+    const request = new AbortController()
+    getRecipes(recipeRequest, request.signal)
       .then((result) => {
-        if (!cancelled) setAvailableRecipes(result.items.map(mapApiRecipe))
+        if (request.signal.aborted) return
+        const items = result.items.map(mapApiRecipe)
+        setAvailableRecipes((current) =>
+          recipeRequest.page === 1
+            ? items
+            : [
+                ...current,
+                ...items.filter((item) => !current.some((recipe) => recipe.id === item.id)),
+              ],
+        )
+        setKnownRecipes((current) => {
+          const next = new Map(current)
+          for (const [index, item] of result.items.entries()) next.set(item.id, items[index])
+          return next
+        })
+        setRecipePage({
+          page: result.page,
+          pageSize: result.pageSize,
+          totalCount: result.totalCount,
+        })
       })
       .catch(() => {
-        if (!cancelled)
+        if (!request.signal.aborted)
           setRecipesError("Couldn't load recipes. Check that the RecipeHub API is running.")
       })
       .finally(() => {
-        if (!cancelled) setRecipesLoading(false)
+        if (!request.signal.aborted) setRecipesLoading(false)
       })
-    return () => {
-      cancelled = true
+    return () => request.abort()
+  }, [recipeRequest])
+
+  const requestRecipes = (search: string, page: number) => {
+    setRecipesLoading(true)
+    setRecipesError(null)
+    setRecipeRequest({ search, page })
+    if (page === 1) {
+      setAvailableRecipes([])
+      setRecipePage({ page: 0, pageSize: 12, totalCount: 0 })
     }
-  }, [])
+  }
   const [selectedRecipe, setSelectedRecipe] = useState<Recipe>(recipes[0])
   const [authUser, setAuthUser] = useState<UserProfile | null>(null)
   const loggedIn = authUser !== null
@@ -2293,6 +2335,11 @@ export default function App() {
           availableRecipes={availableRecipes}
           recipesLoading={recipesLoading}
           recipesError={recipesError}
+          searchTerm={recipeRequest.search}
+          searchRecipes={(term) => requestRecipes(term, 1)}
+          totalRecipes={recipePage.totalCount}
+          hasMoreRecipes={recipePage.page * recipePage.pageSize < recipePage.totalCount}
+          loadMoreRecipes={() => requestRecipes(recipeRequest.search, recipePage.page + 1)}
           openRecipe={openRecipe}
           favourites={favourites}
           toggleFavourite={toggleFavourite}
@@ -2389,7 +2436,7 @@ export default function App() {
       )}
       {screen === "favourites" && (
         <Favourites
-          availableRecipes={availableRecipes}
+          availableRecipes={Array.from(knownRecipes.values())}
           openRecipe={openRecipe}
           favourites={favourites}
           toggleFavourite={toggleFavourite}

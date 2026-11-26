@@ -1,3 +1,5 @@
+import { apiUrl } from "./url"
+
 export interface RecipeSummaryDto {
   id: number
   title: string
@@ -34,8 +36,13 @@ export interface PagedResult<T> {
   totalCount: number
 }
 
-export async function getRecipes(): Promise<PagedResult<RecipeSummaryDto>> {
-  const response = await fetch("/api/recipes")
+export async function getRecipes(
+  { search, page }: { search: string; page: number },
+  signal?: AbortSignal,
+): Promise<PagedResult<RecipeSummaryDto>> {
+  const query = new URLSearchParams({ page: String(page) })
+  if (search) query.set("search", search)
+  const response = await fetch(apiUrl(`/api/recipes?${query}`), { signal })
 
   if (!response.ok) {
     throw new Error(`Failed to fetch recipes: ${response.status}`)
@@ -45,7 +52,7 @@ export async function getRecipes(): Promise<PagedResult<RecipeSummaryDto>> {
 }
 
 export async function getRecipeById(id: number): Promise<RecipeDetailDto> {
-  const response = await fetch(`/api/recipes/${id}`)
+  const response = await fetch(apiUrl(`/api/recipes/${id}`))
 
   if (!response.ok) {
     throw new Error(`Failed to fetch recipe ${id}: ${response.status}`)
