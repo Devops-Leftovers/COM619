@@ -27,6 +27,13 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
 
+var frontendOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
+builder.Services.AddCors(options =>
+    options.AddPolicy("RecipeHubFrontend", policy =>
+        policy.WithOrigins(frontendOrigins)
+            .WithMethods("GET", "POST")
+            .WithHeaders("Authorization", "Content-Type")));
+
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlServer(
         builder.Configuration.GetConnectionString("DefaultConnection"),
@@ -86,6 +93,8 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
+app.UseCors("RecipeHubFrontend");
 
 app.UseAuthentication();
 

@@ -117,11 +117,9 @@ beforeEach(() => {
   vi.clearAllMocks()
   vi.stubGlobal("scrollTo", vi.fn())
 
-  vi.mocked(getRecipes).mockResolvedValue({
-    items: mockRecipes,
-    page: 1,
-    pageSize: 10,
-    totalCount: mockRecipes.length,
+  vi.mocked(getRecipes).mockImplementation(async ({ search, page }) => {
+    const items = mockRecipes.filter((recipe) => recipe.title.toLowerCase().includes(search))
+    return { items, page, pageSize: 12, totalCount: items.length }
   })
 })
 
@@ -163,7 +161,7 @@ describe("RecipeHub frontend tests", () => {
     await user.click(screen.getByRole("button", { name: "Search" }))
 
     expect(
-      screen.getByRole("button", {
+      await screen.findByRole("button", {
         name: "Open Golden lentil soup",
       }),
     ).toBeInTheDocument()
@@ -173,6 +171,29 @@ describe("RecipeHub frontend tests", () => {
         name: "Open Creamy tomato rigatoni",
       }),
     ).not.toBeInTheDocument()
+    expect(getRecipes).toHaveBeenLastCalledWith(
+      { search: "lentil", page: 1 },
+      expect.any(AbortSignal),
+    )
+  })
+
+  it("appends the next recipe page and stops when all recipes are loaded", async () => {
+    const user = userEvent.setup()
+    vi.mocked(getRecipes).mockImplementation(async ({ page }) => ({
+      items: page === 1 ? mockRecipes.slice(0, 3) : mockRecipes.slice(3),
+      page,
+      pageSize: 3,
+      totalCount: mockRecipes.length,
+    }))
+    render(<App />)
+
+    const loadMore = await screen.findByRole("button", { name: "Load more recipes" })
+    await user.click(loadMore)
+
+    expect(await screen.findByRole("button", { name: "Open Roasted harvest bowl" })).toBeVisible()
+    expect(screen.getByRole("button", { name: "Open Creamy tomato rigatoni" })).toBeVisible()
+    expect(loadMore).not.toBeInTheDocument()
+    expect(getRecipes).toHaveBeenLastCalledWith({ search: "", page: 2 }, expect.any(AbortSignal))
   })
 
   it("filters recipes by vegetarian category", async () => {

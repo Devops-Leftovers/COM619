@@ -1,3 +1,5 @@
+import { apiUrl } from "./url"
+
 export interface AuthResponse {
   token: string
   expiresAt: string
@@ -38,7 +40,7 @@ async function authRequest(
   body: LoginRequest | RegisterRequest,
   signal?: AbortSignal,
 ): Promise<AuthResponse> {
-  const response = await fetchAuth(`/api/auth/${endpoint}`, {
+  const response = await fetchAuth(apiUrl(`/api/auth/${endpoint}`), {
     method: "POST",
     signal,
     headers: {
@@ -85,7 +87,7 @@ export function registerUser(
 }
 
 export async function getCurrentUser(token: string, signal?: AbortSignal): Promise<UserProfile> {
-  const response = await fetchAuth("/api/auth/me", {
+  const response = await fetchAuth(apiUrl("/api/auth/me"), {
     method: "GET",
     signal,
     headers: {
