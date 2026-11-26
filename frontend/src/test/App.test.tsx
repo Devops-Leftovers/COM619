@@ -1,7 +1,9 @@
+import { randomUUID } from "node:crypto"
 import userEvent from "@testing-library/user-event"
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { render, screen, within } from "@testing-library/react"
 import App from "../App"
+import type { AuthResponse, UserProfile } from "../api/auth"
 import { getRecipes } from "../api/recipes"
 
 vi.mock("../api/recipes", () => ({
@@ -66,7 +68,52 @@ const mockRecipes = [
   },
 ]
 
+const profile: UserProfile = {
+  id: "test-user",
+  displayName: "Jordan Patel",
+  email: "jordan@example.test",
+  bio: "I cook with seasonal ingredients.",
+  darkMode: false,
+  units: "imperial",
+}
+const fetchAuth = vi.fn<typeof fetch>()
+const password = randomUUID()
+
+function mockAuthResponse(profileResponse = Response.json(profile)) {
+  const response: AuthResponse = {
+    token: randomUUID(),
+    expiresAt: new Date(Date.now() + 60_000).toISOString(),
+    userId: profile.id,
+    displayName: profile.displayName,
+    email: profile.email,
+  }
+  fetchAuth.mockResolvedValueOnce(Response.json(response)).mockResolvedValueOnce(profileResponse)
+  return response
+}
+
+async function submitAuthForm(user: ReturnType<typeof userEvent.setup>, register = false) {
+  await user.click(screen.getByRole("button", { name: register ? "Join RecipeHub" : "Log in" }))
+  if (register) {
+    await user.type(screen.getByLabelText("Full name"), "Jordan P.")
+    await user.type(screen.getByLabelText("Confirm password"), password)
+  }
+  await user.type(screen.getByLabelText("Email", { exact: true }), profile.email)
+  await user.type(screen.getByLabelText("Password", { exact: true }), password)
+  await user.click(screen.getByRole("button", { name: register ? "Create account" : "Log in" }))
+}
+
+function expectSignedOut() {
+  expect(screen.queryByRole("button", { name: "Open profile" })).not.toBeInTheDocument()
+  expect(screen.queryByRole("heading", { name: "My recipes" })).not.toBeInTheDocument()
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
+
 beforeEach(() => {
+  fetchAuth.mockReset()
+  vi.stubGlobal("fetch", fetchAuth)
   vi.clearAllMocks()
   vi.stubGlobal("scrollTo", vi.fn())
 
@@ -163,44 +210,121 @@ describe("RecipeHub frontend tests", () => {
 
     render(<App />)
 
-    await user.click(screen.getByRole("button", { name: "Log in" }))
+    const response = mockAuthResponse()
+    await submitAuthForm(user)
 
-    expect(screen.getByRole("heading", { name: "Good to see you" })).toBeInTheDocument()
-
-    await user.type(
-      screen.getByRole("textbox", { name: "University email" }),
-      "student@university.edu",
+    await screen.findByRole("heading", { name: "My recipes" })
+    expect(fetchAuth).toHaveBeenNthCalledWith(
+      1,
+      "/api/auth/login",
+      expect.objectContaining({
+        method: "POST",
+        body: JSON.stringify({ email: profile.email, password }),
+      }),
     )
+    expect(fetchAuth).toHaveBeenNthCalledWith(
+      2,
+      "/api/auth/me",
+      expect.objectContaining({
+        method: "GET",
+        headers: { Authorization: "Bearer " + response.token },
+      }),
+    )
+    const profileButton = screen.getByRole("button", { name: "Open profile" })
+    expect(profileButton).toHaveTextContent("JP")
+    await user.click(profileButton)
 
-    const password = document.querySelector('input[type="password"]') as HTMLInputElement
+    expect(screen.getByLabelText("Display name")).toHaveValue(profile.displayName)
+    expect(screen.getByText(profile.email)).toBeInTheDocument()
+    expect(screen.getByLabelText("Short bio")).toHaveValue(profile.bio)
+  })
 
-    await user.type(password, "Password123")
+  it.each([
+    [
+      "rejected credentials",
+      () => Promise.resolve(new Response(null, { status: 401 })),
+      "Invalid email or password.",
+    ],
+    [
+      "a network error",
+      () => Promise.reject(new TypeError("Failed to fetch")),
+      "Unable to reach RecipeHub. Please try again.",
+    ],
+  ])("stays signed out after %s", async (_scenario, result, message) => {
+    const user = userEvent.setup()
+    fetchAuth.mockImplementationOnce(result)
+    render(<App />)
 
-    await user.click(screen.getByRole("button", { name: "Log in" }))
+    await submitAuthForm(user)
 
-    expect(screen.getByRole("heading", { name: "My recipes" })).toBeInTheDocument()
+    expect(await screen.findByRole("alert")).toHaveTextContent(message)
+    expect(screen.getByRole("heading", { name: "Good to see you" })).toBeInTheDocument()
+    expect(fetchAuth).toHaveBeenCalledTimes(1)
+    expectSignedOut()
+  })
 
-    expect(screen.getByRole("button", { name: "Open profile" })).toBeInTheDocument()
+  it("stays signed out when the profile endpoint rejects the token", async () => {
+    const user = userEvent.setup()
+    mockAuthResponse(new Response(null, { status: 401 }))
+    render(<App />)
+
+    await submitAuthForm(user)
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Unable to retrieve your account.")
+    expectSignedOut()
+  })
+
+  it("displays registration validation errors and stays signed out", async () => {
+    const user = userEvent.setup()
+    fetchAuth.mockResolvedValueOnce(
+      Response.json(
+        {
+          errors: { DuplicateEmail: ["This email is already registered."] },
+        },
+        { status: 400 },
+      ),
+    )
+    render(<App />)
+
+    await submitAuthForm(user, true)
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("This email is already registered.")
+    expect(screen.getByRole("heading", { name: "Join RecipeHub" })).toBeInTheDocument()
+    expect(fetchAuth).toHaveBeenCalledTimes(1)
+    expectSignedOut()
+  })
+
+  it("signs in a newly registered user with the verified account identity", async () => {
+    const user = userEvent.setup()
+    mockAuthResponse()
+    render(<App />)
+
+    await submitAuthForm(user, true)
+
+    await screen.findByRole("heading", { name: "My recipes" })
+    expect(screen.getByText("Welcome to RecipeHub, Jordan Patel!")).toBeInTheDocument()
+    expect(fetchAuth).toHaveBeenNthCalledWith(
+      1,
+      "/api/auth/register",
+      expect.objectContaining({
+        method: "POST",
+        body: JSON.stringify({
+          displayName: "Jordan P.",
+          email: profile.email,
+          password,
+          confirmPassword: password,
+        }),
+      }),
+    )
   })
 
   it("allows a logged-in user to like and unlike a recipe", async () => {
     const user = userEvent.setup()
-
+    mockAuthResponse()
     render(<App />)
 
-    await user.click(screen.getByRole("button", { name: "Log in" }))
-
-    await user.type(
-      screen.getByRole("textbox", { name: "University email" }),
-      "student@university.edu",
-    )
-
-    const password = document.querySelector('input[type="password"]') as HTMLInputElement
-
-    await user.type(password, "Password123")
-
-    await user.click(screen.getByRole("button", { name: "Log in" }))
-
+    await submitAuthForm(user)
+    await screen.findByRole("heading", { name: "My recipes" })
     await user.click(screen.getByRole("button", { name: "Discover" }))
 
     const recipeButton = await screen.findByRole("button", {

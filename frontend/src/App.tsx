@@ -1,4 +1,5 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from "react"
+import { getCurrentUser, loginUser, registerUser, type UserProfile } from "./api/auth"
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react"
 import { getRecipes, getRecipeById, type RecipeSummaryDto } from "./api/recipes"
 type Screen =
   | "home"
@@ -472,6 +473,16 @@ function Logo({ onClick }: { onClick: () => void }) {
   )
 }
 
+function userInitials(displayName: string): string {
+  const initials = displayName
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((name) => name[0]?.toUpperCase() ?? "")
+    .join("")
+  return initials || "?"
+}
+
 function Header({
   screen,
   navigate,
@@ -479,6 +490,7 @@ function Header({
   darkMode,
   onToggleDarkMode,
   profilePhoto,
+  user,
 }: {
   screen: Screen
   navigate: (screen: Screen) => void
@@ -486,6 +498,7 @@ function Header({
   darkMode: boolean
   onToggleDarkMode: () => void
   profilePhoto: string | null
+  user: UserProfile | null
 }) {
   return (
     <header className="header">
@@ -557,7 +570,7 @@ function Header({
                 {profilePhoto ? (
                   <img src={profilePhoto} alt="Your profile" className="profile-image" />
                 ) : (
-                  "AC"
+                  userInitials(user?.displayName ?? "")
                 )}
               </button>
             </>
@@ -795,21 +808,72 @@ function Home({
 function Auth({
   mode,
   navigate,
-  onLogin,
+  onAuthenticated,
 }: {
   mode: "login" | "register"
   navigate: (screen: Screen) => void
-  onLogin: () => void
+  onAuthenticated: (profile: UserProfile, isRegistration: boolean) => void
 }) {
   const register = mode === "register"
-  const [submitted, setSubmitted] = useState(false)
-  const submit = (event: FormEvent) => {
+  const [displayName, setDisplayName] = useState("")
+  const [email, setEmail] = useState("")
+  const [password, setPassword] = useState("")
+  const [confirmPassword, setConfirmPassword] = useState("")
+  const [authError, setAuthError] = useState("")
+  const [authLoading, setAuthLoading] = useState(false)
+  const pendingRequest = useRef<AbortController | null>(null)
+  useEffect(() => () => pendingRequest.current?.abort(), [])
+
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    if (register && !submitted) {
-      setSubmitted(true)
+    if (pendingRequest.current) return
+    setAuthError("")
+
+    if (register && !displayName.trim()) {
+      setAuthError("Please enter your name.")
       return
     }
-    onLogin()
+    if (!email.trim() || !password) {
+      setAuthError("Please enter your email and password.")
+      return
+    }
+    if (register && password.length < 8) {
+      setAuthError("Your password must contain at least 8 characters.")
+      return
+    }
+    if (register && password !== confirmPassword) {
+      setAuthError("Your passwords do not match.")
+      return
+    }
+
+    const request = new AbortController()
+    pendingRequest.current = request
+    setAuthLoading(true)
+    try {
+      const response = register
+        ? await registerUser(
+            {
+              displayName: displayName.trim(),
+              email: email.trim(),
+              password,
+              confirmPassword,
+            },
+            request.signal,
+          )
+        : await loginUser({ email: email.trim(), password }, request.signal)
+      const profile = await getCurrentUser(response.token, request.signal)
+      if (profile.id !== response.userId) {
+        throw new Error("Unable to verify your account.")
+      }
+      if (!request.signal.aborted) onAuthenticated(profile, register)
+    } catch (error) {
+      if (!request.signal.aborted) {
+        setAuthError(error instanceof Error ? error.message : "Unable to authenticate.")
+      }
+    } finally {
+      pendingRequest.current = null
+      if (!request.signal.aborted) setAuthLoading(false)
+    }
   }
   return (
     <main className="auth-layout">
@@ -844,35 +908,47 @@ function Auth({
             {register && (
               <Field
                 label="Full name"
-                placeholder="e.g. Alex Carter"
-                error={submitted ? "Please enter your first and last name." : undefined}
+                placeholder="Your full name"
+                value={displayName}
+                onChange={setDisplayName}
               />
             )}
-            <Field label="University email" type="email" placeholder="name@university.edu" />
+            <Field
+              label="Email"
+              type="email"
+              placeholder="name@example.com"
+              value={email}
+              onChange={setEmail}
+            />
             <Field
               label="Password"
               type="password"
               placeholder="At least 8 characters"
-              error={register && submitted ? "Use 8+ characters with a number." : undefined}
+              value={password}
+              onChange={setPassword}
             />
             {register && (
               <Field
                 label="Confirm password"
                 type="password"
                 placeholder="Enter your password again"
-                error={submitted ? "Passwords must match." : undefined}
+                value={confirmPassword}
+                onChange={setConfirmPassword}
               />
             )}
-            {!register && (
-              <div className="form-inline">
-                <label>
-                  <input type="checkbox" /> Remember me
-                </label>
-                <button type="button">Forgot password?</button>
-              </div>
+            {authError && (
+              <p className="field-error" role="alert">
+                {authError}
+              </p>
             )}
-            <Button type="submit" className="full-button">
-              {register ? (submitted ? "Create account" : "Continue") : "Log in"}
+            <Button type="submit" className="full-button" disabled={authLoading}>
+              {authLoading
+                ? register
+                  ? "Creating account…"
+                  : "Logging in…"
+                : register
+                  ? "Create account"
+                  : "Log in"}
             </Button>
           </form>
           <p className="auth-switch">
@@ -890,6 +966,7 @@ function Auth({
 function RecipeDetail({
   recipe,
   loggedIn,
+  user,
   navigate,
   favourite,
   toggleFavourite,
@@ -898,6 +975,7 @@ function RecipeDetail({
 }: {
   recipe: Recipe
   loggedIn: boolean
+  user: UserProfile | null
   navigate: (screen: Screen) => void
   favourite: boolean
   toggleFavourite: () => void
@@ -1101,7 +1179,9 @@ function RecipeDetail({
             </Heading>
 
             <div className="comment-compose">
-              <span className="author-avatar">{loggedIn ? "AC" : "?"}</span>
+              <span className="author-avatar">
+                {loggedIn ? userInitials(user?.displayName ?? "") : "?"}
+              </span>
 
               <div>
                 <textarea
@@ -1122,11 +1202,11 @@ function RecipeDetail({
 
             {comments.map((text, index) => (
               <article className="comment" key={`${text}-${index}`}>
-                <span className="author-avatar">{index === 0 ? "JW" : "AC"}</span>
+                <span className="author-avatar">{userInitials(user?.displayName ?? "")}</span>
 
                 <div>
                   <div className="comment-head">
-                    <strong>Alex Carter</strong>
+                    <strong>{user?.displayName ?? "Unknown user"}</strong>
                     <span>Just now</span>
                   </div>
 
@@ -1564,6 +1644,7 @@ function Settings({
   onLogout,
   profilePhoto,
   setProfilePhoto,
+  user,
 }: {
   navigate: (screen: Screen) => void
   largeText: boolean
@@ -1577,8 +1658,11 @@ function Settings({
   onLogout: () => void
   profilePhoto: string | null
   setProfilePhoto: (value: string) => void
+  user: UserProfile
 }) {
-  const [units, setUnits] = useState("Metric")
+  const [units, setUnits] = useState(
+    user.units.toLowerCase() === "imperial" ? "Imperial" : "Metric",
+  )
   const [accountDeleteOpen, setAccountDeleteOpen] = useState(false)
   const [profilePhotoName, setProfilePhotoName] = useState("")
   const [profilePhotoError, setProfilePhotoError] = useState("")
@@ -1595,10 +1679,10 @@ function Settings({
       <div className="page-shell settings-wrap">
         <aside className="settings-nav">
           <div className="profile-mini">
-            <span className="avatar large">AC</span>
+            <span className="avatar large">{userInitials(user.displayName)}</span>
             <div>
-              <strong>Alex Carter</strong>
-              <span>alex@university.edu</span>
+              <strong>{user.displayName}</strong>
+              <span>{user.email}</span>
             </div>
           </div>
           <nav>
@@ -1659,7 +1743,7 @@ function Settings({
                 {profilePhoto ? (
                   <img src={profilePhoto} className="profile-image" alt="Your profile" />
                 ) : (
-                  "AC"
+                  userInitials(user.displayName)
                 )}
               </span>
               <div>
@@ -1695,12 +1779,8 @@ function Settings({
               </div>
             </div>
             <div className="settings-fields">
-              <Field label="Display name" value="Alex Carter" />
-              <Field
-                label="Short bio"
-                textarea
-                value="Student, enthusiastic home cook, and firm believer in extra garlic."
-              />
+              <Field label="Display name" value={user.displayName} />
+              <Field label="Short bio" textarea value={user.bio ?? ""} />
             </div>
           </section>
           <section className="settings-card">
@@ -2125,7 +2205,8 @@ export default function App() {
     }
   }, [])
   const [selectedRecipe, setSelectedRecipe] = useState<Recipe>(recipes[0])
-  const [loggedIn, setLoggedIn] = useState(false)
+  const [authUser, setAuthUser] = useState<UserProfile | null>(null)
+  const loggedIn = authUser !== null
   const [profilePhoto, setProfilePhoto] = useState<string | null>(null)
   const [createdRecipePhoto, setCreatedRecipePhoto] = useState<string | null>(null)
   const [dark, setDark] = useState(false)
@@ -2149,10 +2230,15 @@ export default function App() {
     setSelectedRecipe(recipe)
     navigate("detail")
   }
-  const login = () => {
-    setLoggedIn(true)
+  const handleAuthenticated = (response: UserProfile, isRegistration: boolean) => {
+    setAuthUser(response)
     navigate("my-recipes")
-    setToast("Welcome back, Alex.")
+    setToast(
+      isRegistration
+        ? `Welcome to RecipeHub, ${response.displayName}!`
+        : `Welcome back, ${response.displayName}!`,
+    )
+    window.setTimeout(() => setToast(""), 2600)
   }
   const toggleFavourite = (title: string) => {
     if (!loggedIn) {
@@ -2199,6 +2285,7 @@ export default function App() {
           darkMode={dark}
           onToggleDarkMode={() => setDark((current) => !current)}
           profilePhoto={profilePhoto}
+          user={authUser}
         />
       )}
       {screen === "home" && (
@@ -2224,13 +2311,23 @@ export default function App() {
           <Icon name={dark ? "sun" : "moon"} size={20} />
         </button>
       )}
-      {screen === "login" && <Auth mode="login" navigate={navigate} onLogin={login} />}
-      {screen === "register" && <Auth mode="register" navigate={navigate} onLogin={login} />}
+      {screen === "login" && (
+        <Auth key="login" mode="login" navigate={navigate} onAuthenticated={handleAuthenticated} />
+      )}
+      {screen === "register" && (
+        <Auth
+          key="register"
+          mode="register"
+          navigate={navigate}
+          onAuthenticated={handleAuthenticated}
+        />
+      )}
       {screen === "detail" && (
         <RecipeDetail
           key={selectedRecipe.title}
           recipe={selectedRecipe}
           loggedIn={loggedIn}
+          user={authUser}
           navigate={navigate}
           favourite={favourites.has(selectedRecipe.title)}
           toggleFavourite={() => toggleFavourite(selectedRecipe.title)}
@@ -2265,7 +2362,7 @@ export default function App() {
           onSave={() => showToast("Recipe changes saved.", "my-recipes")}
         />
       )}
-      {screen === "settings" && (
+      {screen === "settings" && authUser && (
         <Settings
           navigate={navigate}
           largeText={largeText}
@@ -2278,8 +2375,10 @@ export default function App() {
           setColourVision={setColourVision}
           profilePhoto={profilePhoto}
           setProfilePhoto={setProfilePhoto}
+          user={authUser}
           onLogout={() => {
-            setLoggedIn(false)
+            setAuthUser(null)
+            setProfilePhoto(null)
             setFavourites(new Set())
             setLikedRecipes(new Set())
             navigate("home")

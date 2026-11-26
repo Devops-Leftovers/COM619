@@ -1,5 +1,5 @@
-
 import { test, expect } from "@playwright/test"
+import { randomUUID } from "node:crypto"
 
 const mockRecipes = [
   {
@@ -124,21 +124,13 @@ test.describe("RecipeHub Acceptance Tests", () => {
   test("Homepage loads correctly", async ({ page }) => {
     await page.goto("/")
 
-    await expect(
-      page.getByText("RecipeHub", { exact: true }).first(),
-    ).toBeVisible()
+    await expect(page.getByText("RecipeHub", { exact: true }).first()).toBeVisible()
 
-    await expect(
-      page.getByRole("button", { name: "Search" }),
-    ).toBeVisible()
+    await expect(page.getByRole("button", { name: "Search" })).toBeVisible()
 
-    await expect(
-      page.getByText("Log in", { exact: true }).first(),
-    ).toBeVisible()
+    await expect(page.getByText("Log in", { exact: true }).first()).toBeVisible()
 
-    await expect(
-      page.getByText("Join RecipeHub", { exact: true }).first(),
-    ).toBeVisible()
+    await expect(page.getByText("Join RecipeHub", { exact: true }).first()).toBeVisible()
   })
 
   test("Recipe search returns matching results", async ({ page }) => {
@@ -150,19 +142,13 @@ test.describe("RecipeHub Acceptance Tests", () => {
       }),
     ).toBeVisible()
 
-    await page
-      .getByPlaceholder("Search recipes, categories, or creators")
-      .fill("pasta")
+    await page.getByPlaceholder("Search recipes, categories, or creators").fill("pasta")
 
     await page.getByRole("button", { name: "Search" }).click()
 
-    await expect(
-      page.getByText(/1 recipe found for/),
-    ).toBeVisible()
+    await expect(page.getByText(/1 recipe found for/)).toBeVisible()
 
-    await expect(
-      page.getByText("Creamy tomato rigatoni"),
-    ).toBeVisible()
+    await expect(page.getByText("Creamy tomato rigatoni")).toBeVisible()
   })
 
   test("Recipe details page opens", async ({ page }) => {
@@ -174,9 +160,7 @@ test.describe("RecipeHub Acceptance Tests", () => {
       }),
     ).toBeVisible()
 
-    await page
-      .getByPlaceholder("Search recipes, categories, or creators")
-      .fill("pasta")
+    await page.getByPlaceholder("Search recipes, categories, or creators").fill("pasta")
 
     await page.getByRole("button", { name: "Search" }).click()
 
@@ -186,42 +170,70 @@ test.describe("RecipeHub Acceptance Tests", () => {
 
     await recipe.click()
 
-    await expect(
-      page.getByText("Creamy tomato rigatoni").first(),
-    ).toBeVisible()
+    await expect(page.getByText("Creamy tomato rigatoni").first()).toBeVisible()
   })
 
-  test("Login page renders correctly", async ({ page }) => {
+  test("Login rejects invalid credentials and opens the verified profile after retry", async ({
+    page,
+  }) => {
+    const token = randomUUID()
+    const profile = {
+      id: "browser-test-user",
+      displayName: "Riley Morgan",
+      email: "riley@example.test",
+      bio: "I enjoy baking.",
+      darkMode: false,
+      units: "metric",
+    }
+    let attempts = 0
+    await page.route("**/api/auth/login", async (route) => {
+      expect(route.request().method()).toBe("POST")
+      attempts += 1
+      if (attempts === 1) {
+        await route.fulfill({ status: 401 })
+        return
+      }
+      await route.fulfill({
+        json: {
+          token,
+          expiresAt: new Date(Date.now() + 60_000).toISOString(),
+          userId: profile.id,
+          displayName: profile.displayName,
+          email: profile.email,
+        },
+      })
+    })
+    await page.route("**/api/auth/me", async (route) => {
+      const authenticated = route.request().headers().authorization === `Bearer ${token}`
+      await route.fulfill(authenticated ? { json: profile } : { status: 401 })
+    })
     await page.goto("/")
 
-    await page
-      .getByText("Log in", { exact: true })
-      .first()
-      .click()
+    const login = page.getByRole("button", { name: "Log in", exact: true })
+    await login.click()
+    await page.getByLabel("Email", { exact: true }).fill(profile.email)
+    await page.getByLabel("Password", { exact: true }).fill(randomUUID())
+    await login.click()
 
-    await expect(
-      page.locator('input[type="password"]').first(),
-    ).toBeVisible()
+    await expect(page.getByRole("alert")).toHaveText("Invalid email or password.")
+    await expect(page.getByRole("heading", { name: "Good to see you" })).toBeVisible()
+    await expect(page.getByRole("button", { name: "Open profile" })).toHaveCount(0)
 
-    await expect(
-      page.locator('input[type="email"]').first(),
-    ).toBeVisible()
+    await page.getByLabel("Password", { exact: true }).fill(randomUUID())
+    await login.click()
+    await expect(page.getByRole("heading", { name: "My recipes" })).toBeVisible()
+    await page.getByRole("button", { name: "Open profile" }).click()
+    await expect(page.getByLabel("Display name")).toHaveValue(profile.displayName)
+    await expect(page.getByLabel("Short bio")).toHaveValue(profile.bio)
   })
 
   test("Registration page renders correctly", async ({ page }) => {
     await page.goto("/")
 
-    await page
-      .getByText("Join RecipeHub", { exact: true })
-      .first()
-      .click()
+    await page.getByText("Join RecipeHub", { exact: true }).first().click()
 
-    await expect(
-      page.locator('input[type="email"]').first(),
-    ).toBeVisible()
-
-    await expect(
-      page.locator('input[type="password"]').first(),
-    ).toBeVisible()
+    await expect(page.getByLabel("Email", { exact: true })).toBeVisible()
+    await expect(page.getByLabel("Password", { exact: true })).toBeVisible()
+    await expect(page.getByLabel("Confirm password")).toBeVisible()
   })
 })
