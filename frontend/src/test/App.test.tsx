@@ -4,11 +4,24 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { render, screen, within } from "@testing-library/react"
 import App from "../App"
 import type { AuthResponse, UserProfile } from "../api/auth"
-import { getRecipes } from "../api/recipes"
+import {
+  deleteRecipe,
+  getFavourites,
+  getMyRecipes,
+  getRecipeById,
+  getRecipes,
+  saveRecipe,
+  setRecipeFavourite,
+} from "../api/recipes"
 
 vi.mock("../api/recipes", () => ({
   getRecipes: vi.fn(),
   getRecipeById: vi.fn(),
+  getMyRecipes: vi.fn(),
+  getFavourites: vi.fn(),
+  saveRecipe: vi.fn(),
+  deleteRecipe: vi.fn(),
+  setRecipeFavourite: vi.fn(),
 }))
 
 const mockRecipes = [
@@ -108,13 +121,17 @@ function expectSignedOut() {
 }
 
 afterEach(() => {
+  sessionStorage.clear()
   vi.unstubAllGlobals()
 })
 
 beforeEach(() => {
   fetchAuth.mockReset()
   vi.stubGlobal("fetch", fetchAuth)
-  vi.clearAllMocks()
+  vi.resetAllMocks()
+  vi.mocked(getMyRecipes).mockResolvedValue([])
+  vi.mocked(getFavourites).mockResolvedValue([])
+  vi.mocked(setRecipeFavourite).mockResolvedValue(undefined)
   vi.stubGlobal("scrollTo", vi.fn())
 
   vi.mocked(getRecipes).mockImplementation(async ({ search, page }) => {
@@ -339,10 +356,10 @@ describe("RecipeHub frontend tests", () => {
     )
   })
 
-  it("allows a logged-in user to like and unlike a recipe", async () => {
+  it("saves likes through favourites and reloads them when the session is restored", async () => {
     const user = userEvent.setup()
-    mockAuthResponse()
-    render(<App />)
+    const { token } = mockAuthResponse()
+    const firstView = render(<App />)
 
     await submitAuthForm(user)
     await screen.findByRole("heading", { name: "My recipes" })
@@ -366,14 +383,155 @@ describe("RecipeHub frontend tests", () => {
 
     expect(unlikeButton).toBeInTheDocument()
     expect(card.getByText("Liked")).toBeInTheDocument()
+    expect(setRecipeFavourite).toHaveBeenCalledWith(token, 1, true)
 
-    await user.click(unlikeButton)
+    firstView.unmount()
+    fetchAuth.mockResolvedValueOnce(Response.json(profile))
+    vi.mocked(getFavourites).mockResolvedValueOnce([mockRecipes[0]])
+    render(<App />)
+    await user.click(await screen.findByRole("button", { name: "Favourites" }))
+    const savedRecipe = await screen.findByRole("button", { name: "Open Creamy tomato rigatoni" })
+    const savedCard = within(savedRecipe.closest("article")!)
+    await user.click(savedCard.getByRole("button", { name: /^unlike creamy tomato rigatoni$/i }))
+    expect(setRecipeFavourite).toHaveBeenLastCalledWith(token, 1, false)
+    expect(savedRecipe).not.toBeInTheDocument()
+  })
 
-    expect(
-      card.getByRole("button", {
-        name: /^like creamy tomato rigatoni$/i,
+  it("keeps a new recipe draft available after an API error and retries the save", async () => {
+    const user = userEvent.setup()
+    const { token } = mockAuthResponse()
+    const recipe = {
+      ...mockRecipes[0],
+      title: "New recipe",
+      isPublic: true,
+      authorId: profile.id,
+      createdAt: "2026-11-15T00:00:00Z",
+      ingredients: [{ name: "Pasta", amount: 200, unit: "g" }],
+      steps: [{ instruction: "Boil the pasta.", stepNumber: 1 }],
+    }
+    vi.mocked(saveRecipe)
+      .mockRejectedValueOnce(new Error("Unable to save the recipe."))
+      .mockResolvedValueOnce(recipe)
+    render(<App />)
+    await submitAuthForm(user)
+    await user.click(
+      within(await screen.findByRole("main")).getByRole("button", { name: "Create recipe" }),
+    )
+    await user.type(screen.getByLabelText("Recipe title"), recipe.title)
+    await user.type(
+      screen.getByLabelText("Cooking time (minutes)"),
+      String(recipe.cookingTimeMinutes),
+    )
+    await user.type(screen.getByLabelText("Servings"), String(recipe.servings))
+    await user.type(screen.getByLabelText("Ingredient 1"), "Pasta")
+    await user.type(screen.getByLabelText("Amount for ingredient 1"), "200")
+    await user.type(screen.getByLabelText("Unit for ingredient 1"), "g")
+    await user.type(screen.getByLabelText("Step 1"), "Boil the pasta.")
+    await user.click(screen.getByRole("button", { name: "Save recipe" }))
+    expect(await screen.findByRole("alert")).toHaveTextContent("Unable to save the recipe.")
+    expect(screen.getByLabelText("Recipe title")).toHaveValue(recipe.title)
+    vi.mocked(getMyRecipes).mockResolvedValue([{ ...recipe, updatedAt: null }])
+    await user.click(screen.getByRole("button", { name: "Save recipe" }))
+    expect(saveRecipe).toHaveBeenLastCalledWith(token, {
+      title: recipe.title,
+      description: null,
+      cookingTimeMinutes: recipe.cookingTimeMinutes,
+      servings: recipe.servings,
+      photoUrl: null,
+      isPublic: true,
+      ingredients: recipe.ingredients,
+      steps: ["Boil the pasta."],
+    })
+    expect(await screen.findByRole("heading", { name: recipe.title })).toBeInTheDocument()
+  })
+
+  it("edits and deletes the selected private recipe after confirmation", async () => {
+    const user = userEvent.setup()
+    const { token } = mockAuthResponse()
+    const recipe = {
+      ...mockRecipes[1],
+      isPublic: false,
+      authorId: profile.id,
+      createdAt: "2026-11-15T00:00:00Z",
+      updatedAt: "2026-11-15T00:00:00Z",
+      ingredients: [{ name: "Lentils", amount: 200, unit: "g" }],
+      steps: [{ instruction: "Cook until tender.", stepNumber: 1 }],
+    }
+    vi.mocked(getMyRecipes).mockResolvedValue([recipe])
+    vi.mocked(getRecipeById).mockResolvedValue(recipe)
+    vi.mocked(saveRecipe).mockResolvedValue(recipe)
+    vi.mocked(deleteRecipe).mockResolvedValue(undefined)
+    render(<App />)
+    await submitAuthForm(user)
+    await user.click(await screen.findByRole("button", { name: "Edit" }))
+    const title = await screen.findByLabelText("Recipe title")
+    expect(title).toHaveValue(recipe.title)
+    await user.clear(title)
+    await user.type(title, "Lentil and spinach soup")
+    await user.click(screen.getByRole("button", { name: "Save recipe" }))
+    expect(getRecipeById).toHaveBeenCalledWith(recipe.id, token, expect.any(AbortSignal))
+    expect(saveRecipe).toHaveBeenCalledWith(
+      token,
+      expect.objectContaining({
+        title: "Lentil and spinach soup",
+        isPublic: false,
+        ingredients: recipe.ingredients,
+        steps: ["Cook until tender."],
       }),
-    ).toBeInTheDocument()
+      recipe.id,
+    )
+
+    await user.click(await screen.findByRole("button", { name: /^Delete$/ }))
+    const dialog = screen.getByRole("dialog", { name: "Delete this recipe?" })
+    expect(dialog).toHaveTextContent(recipe.title)
+    expect(deleteRecipe).not.toHaveBeenCalled()
+    vi.mocked(getMyRecipes).mockResolvedValue([])
+    await user.click(within(dialog).getByRole("button", { name: "Yes, delete" }))
+    expect(deleteRecipe).toHaveBeenCalledWith(token, recipe.id)
+    expect(await screen.findByText(/haven.t created any recipes/)).toBeInTheDocument()
+  })
+
+  it("saves profile settings and deletes the account only after confirmation", async () => {
+    const user = userEvent.setup()
+    const { token } = mockAuthResponse()
+    fetchAuth.mockResolvedValueOnce(new Response(null, { status: 204 }))
+    fetchAuth.mockResolvedValueOnce(new Response(null, { status: 204 }))
+    render(<App />)
+    await submitAuthForm(user)
+    await user.click(await screen.findByRole("button", { name: "Open profile" }))
+    const name = screen.getByLabelText("Display name")
+    await user.clear(name)
+    await user.type(name, "Jordan Lane")
+    await user.click(screen.getByRole("button", { name: "Save changes" }))
+    expect(await screen.findByRole("button", { name: "Changes saved" })).toBeInTheDocument()
+    expect(fetchAuth).toHaveBeenNthCalledWith(
+      3,
+      "/api/auth/me",
+      expect.objectContaining({
+        method: "PUT",
+        body: JSON.stringify({
+          displayName: "Jordan Lane",
+          bio: profile.bio,
+          darkMode: false,
+          units: "Imperial",
+        }),
+      }),
+    )
+
+    await user.click(screen.getByRole("button", { name: "Delete account" }))
+    expect(fetchAuth).toHaveBeenCalledTimes(3)
+    let dialog = screen.getByRole("dialog", { name: "Delete your account?" })
+    await user.click(within(dialog).getByRole("button", { name: "Cancel" }))
+    expect(fetchAuth).toHaveBeenCalledTimes(3)
+    await user.click(screen.getByRole("button", { name: "Delete account" }))
+    dialog = screen.getByRole("dialog", { name: "Delete your account?" })
+    await user.click(within(dialog).getByRole("button", { name: "Yes, delete my account" }))
+    expect(fetchAuth).toHaveBeenNthCalledWith(4, "/api/auth/me", {
+      method: "DELETE",
+      headers: { Authorization: `Bearer ${token}` },
+    })
+    expectSignedOut()
+    expect(sessionStorage.getItem("recipehub-session")).toBeNull()
   })
 
   it("displays an error when the recipe API fails", async () => {

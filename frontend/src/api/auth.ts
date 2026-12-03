@@ -101,3 +101,22 @@ export async function getCurrentUser(token: string, signal?: AbortSignal): Promi
 
   return (await response.json()) as UserProfile
 }
+
+export type ProfileUpdate = Pick<UserProfile, "displayName" | "bio" | "darkMode" | "units">
+
+export async function updateProfile(token: string, profile: ProfileUpdate): Promise<void> {
+  const response = await fetchAuth(apiUrl("/api/auth/me"), {
+    method: "PUT",
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+    body: JSON.stringify(profile),
+  })
+  if (!response.ok) throw new Error(`Unable to save your profile (${response.status}).`)
+}
+
+export async function deleteAccount(token: string): Promise<void> {
+  const response = await fetchAuth(apiUrl("/api/auth/me"), {
+    method: "DELETE",
+    headers: { Authorization: `Bearer ${token}` },
+  })
+  if (!response.ok) throw new Error(`Unable to delete your account (${response.status}).`)
+}

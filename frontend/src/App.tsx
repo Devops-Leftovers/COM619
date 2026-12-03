@@ -1,6 +1,27 @@
-import { getCurrentUser, loginUser, registerUser, type UserProfile } from "./api/auth"
+import {
+  deleteAccount,
+  getCurrentUser,
+  loginUser,
+  registerUser,
+  updateProfile,
+  type ProfileUpdate,
+  type UserProfile,
+} from "./api/auth"
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react"
-import { getRecipes, getRecipeById, type RecipeSummaryDto } from "./api/recipes"
+import {
+  deleteRecipe,
+  getFavourites,
+  getMyRecipes,
+  getRecipes,
+  getRecipeById,
+  saveRecipe,
+  setRecipeFavourite,
+  type IngredientDto,
+  type OwnedRecipeDto,
+  type RecipeDetailDto,
+  type RecipeSummaryDto,
+  type SaveRecipeRequest,
+} from "./api/recipes"
 type Screen =
   | "home"
   | "login"
@@ -119,7 +140,7 @@ function mapApiRecipe(item: RecipeSummaryDto): Recipe {
     title: item.title,
     author: item.authorName,
     time: `${item.cookingTimeMinutes} min`,
-    likes: null, // No likes count is exposed by the backend yet.
+    likes: item.likeCount ?? null,
     image: item.photoUrl || sample?.image || photos.vegetables,
     tag: sample?.tag || "Recipe",
   }
@@ -648,7 +669,7 @@ function RecipeCard({
             }}
           >
             <Icon name="heart" size={16} filled={liked} />{" "}
-            {recipe.likes === null ? (liked ? "Liked" : "—") : recipe.likes + (liked ? 1 : 0)}
+            {recipe.likes === null ? (liked ? "Liked" : "—") : recipe.likes}
           </button>
         </div>
       </div>
@@ -668,12 +689,8 @@ function Home({
   openRecipe,
   favourites,
   toggleFavourite,
-  likedRecipes,
-  toggleLike,
 }: {
   availableRecipes: Recipe[]
-  likedRecipes: Set<string>
-  toggleLike: (title: string) => void
   recipesLoading: boolean
   recipesError: string | null
   searchTerm: string
@@ -682,8 +699,8 @@ function Home({
   hasMoreRecipes: boolean
   loadMoreRecipes: () => void
   openRecipe: (recipe: Recipe) => void
-  favourites: Set<string>
-  toggleFavourite: (title: string) => void
+  favourites: Map<number, Recipe>
+  toggleFavourite: (recipe: Recipe) => void
 }) {
   const [category, setCategory] = useState("All recipes")
   const [searchInput, setSearchInput] = useState(searchTerm)
@@ -800,10 +817,10 @@ function Home({
               key={recipe.id ?? recipe.title}
               recipe={recipe}
               onOpen={() => openRecipe(recipe)}
-              favourited={favourites.has(recipe.title)}
-              onFavourite={() => toggleFavourite(recipe.title)}
-              liked={likedRecipes.has(recipe.title)}
-              onLike={() => toggleLike(recipe.title)}
+              favourited={recipe.id !== undefined && favourites.has(recipe.id)}
+              onFavourite={() => toggleFavourite(recipe)}
+              liked={recipe.id !== undefined && favourites.has(recipe.id)}
+              onLike={() => toggleFavourite(recipe)}
             />
           ))}
         </div>
@@ -824,7 +841,12 @@ function Auth({
 }: {
   mode: "login" | "register"
   navigate: (screen: Screen) => void
-  onAuthenticated: (profile: UserProfile, isRegistration: boolean) => void
+  onAuthenticated: (
+    profile: UserProfile,
+    isRegistration: boolean,
+    token: string,
+    expiresAt: string,
+  ) => void
 }) {
   const register = mode === "register"
   const [displayName, setDisplayName] = useState("")
@@ -877,7 +899,8 @@ function Auth({
       if (profile.id !== response.userId) {
         throw new Error("Unable to verify your account.")
       }
-      if (!request.signal.aborted) onAuthenticated(profile, register)
+      if (!request.signal.aborted)
+        onAuthenticated(profile, register, response.token, response.expiresAt)
     } catch (error) {
       if (!request.signal.aborted) {
         setAuthError(error instanceof Error ? error.message : "Unable to authenticate.")
@@ -979,6 +1002,7 @@ function RecipeDetail({
   recipe,
   loggedIn,
   user,
+  token,
   navigate,
   favourite,
   toggleFavourite,
@@ -988,6 +1012,7 @@ function RecipeDetail({
   recipe: Recipe
   loggedIn: boolean
   user: UserProfile | null
+  token: string | null
   navigate: (screen: Screen) => void
   favourite: boolean
   toggleFavourite: () => void
@@ -1002,7 +1027,7 @@ function RecipeDetail({
   useEffect(() => {
     if (recipe.id === undefined) return
     let cancelled = false
-    getRecipeById(recipe.id)
+    getRecipeById(recipe.id, token ?? undefined)
       .then((data) => {
         if (cancelled) return
         setDetails({
@@ -1023,7 +1048,7 @@ function RecipeDetail({
     return () => {
       cancelled = true
     }
-  }, [recipe.id])
+  }, [recipe.id, token])
 
   const [comment, setComment] = useState("")
   const [commentsByRecipe, setCommentsByRecipe] = useState<Record<string, string[]>>({})
@@ -1119,7 +1144,7 @@ function RecipeDetail({
                       ? liked
                         ? "You liked this recipe"
                         : "Likes unavailable"
-                      : `${recipe.likes + (liked ? 1 : 0)} likes`}
+                      : `${recipe.likes} likes`}
                   </strong>
                 </span>
               </div>
@@ -1256,51 +1281,21 @@ function RecipeDetail({
 
 function MyRecipes({
   navigate,
+  onEdit,
   onDelete,
-  created,
-  deleted,
-  createdRecipePhoto,
+  owned,
+  loading,
+  error,
+  retry,
 }: {
   navigate: (screen: Screen) => void
-  onDelete: () => void
-  created: boolean
-  deleted: boolean
-  createdRecipePhoto: string | null
+  onEdit: (recipe: OwnedRecipeDto) => void
+  onDelete: (recipe: OwnedRecipeDto) => void
+  owned: OwnedRecipeDto[]
+  loading: boolean
+  error: string
+  retry: () => void
 }) {
-  const owned = [
-    ...(created
-      ? [
-          {
-            title: "My new campus pasta",
-            image: createdRecipePhoto || photos.pasta,
-            status: "Public",
-            time: "25 min",
-            likes: 0,
-          },
-        ]
-      : []),
-    {
-      title: "Lemon & herb orzo",
-      image: photos.feast,
-      status: "Public",
-      time: "30 min",
-      likes: 84,
-    },
-    {
-      title: "Miso roasted aubergine",
-      image: photos.vegetables,
-      status: "Public",
-      time: "45 min",
-      likes: 57,
-    },
-    {
-      title: "Nan’s apple crumble",
-      image: photos.tomato,
-      status: "Private",
-      time: "55 min",
-      likes: 0,
-    },
-  ].filter((recipe) => !(deleted && recipe.title === "Lemon & herb orzo"))
   return (
     <main className="page-shell dashboard">
       <div className="dashboard-header">
@@ -1313,44 +1308,56 @@ function MyRecipes({
           <Icon name="plus" /> Create recipe
         </Button>
       </div>
-      <div className="dashboard-stats">
-        <div>
-          <strong>{owned.length}</strong>
-          <span>Total recipes</span>
+      {!loading && !error && (
+        <div className="dashboard-stats">
+          <div>
+            <strong>{owned.length}</strong>
+            <span>Total recipes</span>
+          </div>
+          <div>
+            <strong>{owned.filter((recipe) => recipe.isPublic).length}</strong>
+            <span>Published</span>
+          </div>
+          {owned.every((recipe) => recipe.likeCount !== undefined) && (
+            <div>
+              <strong>{owned.reduce((total, recipe) => total + (recipe.likeCount ?? 0), 0)}</strong>
+              <span>Total likes</span>
+            </div>
+          )}
         </div>
-        <div>
-          <strong>{owned.filter((recipe) => recipe.status === "Public").length}</strong>
-          <span>Published</span>
+      )}
+      {loading && <p role="status">Loading your recipes…</p>}
+      {error && (
+        <div role="alert">
+          <p>{error}</p>
+          <Button variant="secondary" onClick={retry}>
+            Try again
+          </Button>
         </div>
-        <div>
-          <strong>{owned.reduce((total, recipe) => total + recipe.likes, 0)}</strong>
-          <span>Total likes</span>
-        </div>
-      </div>
-      <div className="list-toolbar">
-        <strong>All recipes</strong>
-        <span>{owned.length} recipes</span>
-      </div>
+      )}
+      {!loading && !error && owned.length === 0 && <p>You haven’t created any recipes yet.</p>}
       <div className="owned-list">
         {owned.map((recipe) => (
-          <article className="owned-card" key={recipe.title}>
-            <img src={recipe.image} alt={recipe.title} />
+          <article className="owned-card" key={recipe.id}>
+            <img src={mapApiRecipe(recipe).image} alt={recipe.title} />
             <div className="owned-copy">
-              <span className={`status ${recipe.status.toLowerCase()}`}>
-                <Icon name={recipe.status === "Public" ? "globe" : "lock"} size={13} />{" "}
-                {recipe.status}
+              <span className={`status ${recipe.isPublic ? "public" : "private"}`}>
+                <Icon name={recipe.isPublic ? "globe" : "lock"} size={13} />{" "}
+                {recipe.isPublic ? "Public" : "Private"}
               </span>
               <Heading as="h3">{recipe.title}</Heading>
               <p>
-                Updated {recipe.status === "Private" ? "yesterday" : "3 days ago"} · {recipe.time} ·{" "}
-                {recipe.likes} likes
+                {recipe.updatedAt &&
+                  `Updated ${new Date(recipe.updatedAt).toLocaleDateString()} · `}
+                {recipe.cookingTimeMinutes} min
+                {recipe.likeCount !== undefined && ` · ${recipe.likeCount} likes`}
               </p>
             </div>
             <div className="owned-actions">
-              <Button variant="secondary" onClick={() => navigate("edit")}>
+              <Button variant="secondary" onClick={() => onEdit(recipe)}>
                 <Icon name="edit" size={16} /> Edit
               </Button>
-              <Button variant="ghost" className="delete-link" onClick={onDelete}>
+              <Button variant="ghost" className="delete-link" onClick={() => onDelete(recipe)}>
                 <Icon name="trash" size={17} /> Delete
               </Button>
             </div>
@@ -1386,58 +1393,95 @@ function readImageFile(
   reader.readAsDataURL(file)
 }
 
+const emptyIngredient: IngredientDto = { name: "", amount: null, unit: null }
+
 function RecipeEditor({
-  mode,
+  recipe,
   navigate,
   onSave,
 }: {
-  mode: "create" | "edit"
+  recipe?: RecipeDetailDto
   navigate: (screen: Screen) => void
-  onSave: (photo?: string) => void
+  onSave: (recipe: SaveRecipeRequest) => Promise<void>
 }) {
-  const editing = mode === "edit"
+  const editing = recipe !== undefined
+  const [title, setTitle] = useState(recipe?.title ?? "")
+  const [description, setDescription] = useState(recipe?.description ?? "")
+  const [minutes, setMinutes] = useState(recipe ? String(recipe.cookingTimeMinutes) : "")
+  const [servings, setServings] = useState(recipe ? String(recipe.servings) : "")
   const [ingredients, setIngredients] = useState(
-    editing
-      ? [
-          "400 g  orzo",
-          "2 tbsp  extra-virgin olive oil",
-          "2  unwaxed lemons",
-          "2 cloves  garlic, finely grated",
-          "80 g  baby spinach",
-          "1 handful  parsley and dill, chopped",
-          "60 g  feta, crumbled",
-          "To taste  sea salt and black pepper",
-        ]
-      : [""],
+    recipe?.ingredients.length ? recipe.ingredients : [emptyIngredient],
   )
   const [steps, setSteps] = useState(
-    editing
-      ? [
-          "Bring a large pan of salted water to the boil. Add the orzo and cook for 8–10 minutes until al dente.",
-          "Meanwhile, whisk the olive oil with the zest and juice of one lemon, grated garlic, salt, and plenty of black pepper.",
-          "Drain the orzo, reserving a small mug of cooking water. Return it to the warm pan and fold through the spinach until just wilted.",
-          "Stir in the lemon dressing and chopped herbs, loosening with a splash of cooking water. Finish with feta and lemon wedges.",
-        ]
+    recipe?.steps.length
+      ? [...recipe.steps]
+          .sort((a, b) => a.stepNumber - b.stepNumber)
+          .map((step) => step.instruction)
       : [""],
   )
-  const [visibility, setVisibility] = useState<"Public" | "Private">("Public")
-  const [recipePhoto, setRecipePhoto] = useState<string | null>(null)
-  const [recipePhotoName, setRecipePhotoName] = useState("")
-  const [recipePhotoError, setRecipePhotoError] = useState("")
+  const [visibility, setVisibility] = useState<"Public" | "Private">(
+    recipe?.isPublic === false ? "Private" : "Public",
+  )
+  const [photoUrl, setPhotoUrl] = useState(recipe?.photoUrl ?? "")
+  const [error, setError] = useState("")
   const [saving, setSaving] = useState(false)
-  const save = () => {
+  const save = async () => {
+    const cookingTimeMinutes = Number(minutes)
+    const servingCount = Number(servings)
+    const recipeIngredients = ingredients
+      .map(({ name, amount, unit }) => ({ name: name.trim(), amount, unit: unit?.trim() || null }))
+      .filter(({ name, amount, unit }) => name || amount !== null || unit)
+    const instructions = steps.map((step) => step.trim()).filter(Boolean)
+    if (
+      !title.trim() ||
+      !recipeIngredients.length ||
+      recipeIngredients.some(({ name }) => !name) ||
+      !instructions.length
+    ) {
+      setError("Enter a title, a name for each ingredient, and at least one step.")
+      return
+    }
+    if (
+      !Number.isInteger(cookingTimeMinutes) ||
+      cookingTimeMinutes < 1 ||
+      cookingTimeMinutes > 1440 ||
+      !Number.isInteger(servingCount) ||
+      servingCount < 1 ||
+      servingCount > 50
+    ) {
+      setError("Enter a cooking time from 1 to 1440 minutes and a serving count from 1 to 50.")
+      return
+    }
+    const photo = photoUrl.trim()
+    if (photo && !/^https?:\/\//i.test(photo)) {
+      setError("Enter a photo URL starting with http:// or https://.")
+      return
+    }
+    setError("")
     setSaving(true)
-    window.setTimeout(() => {
+    try {
+      await onSave({
+        title: title.trim(),
+        description: description.trim() || null,
+        cookingTimeMinutes,
+        servings: servingCount,
+        photoUrl: photo || null,
+        isPublic: visibility === "Public",
+        ingredients: recipeIngredients,
+        steps: instructions,
+      })
+    } catch (error) {
+      setError(error instanceof Error ? error.message : "Unable to save the recipe.")
+    } finally {
       setSaving(false)
-      onSave(recipePhoto || undefined)
-    }, 850)
+    }
   }
   return (
     <main className="editor-page">
       <div className="editor-header">
         <div className="page-shell editor-header-inner">
           <div>
-            <button className="breadcrumb" onClick={() => navigate("my-recipes")}>
+            <button className="breadcrumb" disabled={saving} onClick={() => navigate("my-recipes")}>
               My recipes <Icon name="chevron" size={14} /> {editing ? "Edit recipe" : "New recipe"}
             </button>
             <Heading>{editing ? "Edit recipe" : "Create a new recipe"}</Heading>
@@ -1448,7 +1492,7 @@ function RecipeEditor({
             </p>
           </div>
           <div className="editor-header-actions">
-            <Button variant="secondary" onClick={() => navigate("my-recipes")}>
+            <Button variant="secondary" disabled={saving} onClick={() => navigate("my-recipes")}>
               Cancel
             </Button>
             <Button onClick={save} disabled={saving}>
@@ -1463,6 +1507,11 @@ function RecipeEditor({
           </div>
         </div>
       </div>
+      {error && (
+        <p className="page-shell field-error" role="alert">
+          {error}
+        </p>
+      )}
       <div className="page-shell editor-grid">
         <div className="editor-main">
           <section className="form-card">
@@ -1475,28 +1524,30 @@ function RecipeEditor({
             </div>
             <Field
               label="Recipe title"
-              value={editing ? "Lemon & herb orzo" : undefined}
+              value={title}
+              onChange={setTitle}
               placeholder="e.g. Creamy roasted tomato pasta"
             />
             <Field
               label="Description"
               textarea
-              value={
-                editing ? "A bright, one-pan orzo with lots of lemon and soft herbs." : undefined
-              }
+              value={description}
+              onChange={setDescription}
               placeholder="Share a short, tempting description…"
             />
             <div className="two-fields">
               <Field
                 label="Cooking time (minutes)"
                 type="number"
-                value={editing ? "30" : undefined}
+                value={minutes}
+                onChange={setMinutes}
                 placeholder="30"
               />
               <Field
                 label="Servings"
                 type="number"
-                value={editing ? "4" : undefined}
+                value={servings}
+                onChange={setServings}
                 placeholder="4"
               />
             </div>
@@ -1515,16 +1566,52 @@ function RecipeEditor({
                   <span className="drag">::</span>
                   <input
                     aria-label={`Ingredient ${index + 1}`}
-                    value={ingredient}
-                    placeholder="Quantity  Ingredient"
-                    onChange={(e) =>
+                    value={ingredient.name}
+                    placeholder="Ingredient"
+                    onChange={(event) =>
                       setIngredients(
-                        ingredients.map((item, i) => (i === index ? e.target.value : item)),
+                        ingredients.map((item, row) =>
+                          row === index ? { ...item, name: event.target.value } : item,
+                        ),
+                      )
+                    }
+                  />
+                  <input
+                    aria-label={`Amount for ingredient ${index + 1}`}
+                    type="number"
+                    min="0"
+                    step="any"
+                    value={ingredient.amount ?? ""}
+                    placeholder="Amount"
+                    onChange={(event) =>
+                      setIngredients(
+                        ingredients.map((item, row) =>
+                          row === index
+                            ? {
+                                ...item,
+                                amount:
+                                  event.target.value === "" ? null : event.target.valueAsNumber,
+                              }
+                            : item,
+                        ),
+                      )
+                    }
+                  />
+                  <input
+                    aria-label={`Unit for ingredient ${index + 1}`}
+                    value={ingredient.unit ?? ""}
+                    placeholder="Unit"
+                    onChange={(event) =>
+                      setIngredients(
+                        ingredients.map((item, row) =>
+                          row === index ? { ...item, unit: event.target.value } : item,
+                        ),
                       )
                     }
                   />
                   {ingredients.length > 1 && (
                     <button
+                      aria-label={`Remove ingredient ${index + 1}`}
                       onClick={() => setIngredients(ingredients.filter((_, i) => i !== index))}
                     >
                       <Icon name="close" />
@@ -1533,7 +1620,10 @@ function RecipeEditor({
                 </div>
               ))}
             </div>
-            <Button variant="secondary" onClick={() => setIngredients([...ingredients, ""])}>
+            <Button
+              variant="secondary"
+              onClick={() => setIngredients([...ingredients, emptyIngredient])}
+            >
               <Icon name="plus" /> Add ingredient
             </Button>
           </section>
@@ -1558,7 +1648,10 @@ function RecipeEditor({
                     }
                   />
                   {steps.length > 1 && (
-                    <button onClick={() => setSteps(steps.filter((_, i) => i !== index))}>
+                    <button
+                      aria-label={`Remove step ${index + 1}`}
+                      onClick={() => setSteps(steps.filter((_, i) => i !== index))}
+                    >
                       <Icon name="close" />
                     </button>
                   )}
@@ -1573,50 +1666,13 @@ function RecipeEditor({
         <aside className="editor-side">
           <section className="form-card sticky-card">
             <Heading as="h2">Recipe photo</Heading>
-            <p>A bright, natural photo helps your recipe stand out.</p>
-            <label className={`upload-box ${recipePhoto ? "upload-success" : ""}`}>
-              <input
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                className="visually-hidden-file"
-                onChange={(event) => {
-                  const file = event.target.files?.[0]
-                  if (file)
-                    readImageFile(
-                      file,
-                      10,
-                      (image) => {
-                        setRecipePhoto(image)
-                        setRecipePhotoName(file.name)
-                      },
-                      setRecipePhotoError,
-                    )
-                  event.target.value = ""
-                }}
-              />
-              {recipePhoto ? (
-                <>
-                  <img
-                    className="recipe-upload-preview"
-                    src={recipePhoto}
-                    alt="Selected recipe preview"
-                  />
-                  <strong>Change recipe photo</strong>
-                  <small>{recipePhotoName}</small>
-                </>
-              ) : (
-                <>
-                  <Icon name="upload" size={26} />
-                  <strong>Choose a recipe photo</strong>
-                  <span>JPG, PNG or WebP, up to 10MB</span>
-                </>
-              )}
-            </label>
-            {recipePhotoError && (
-              <p className="field-error" role="alert">
-                {recipePhotoError}
-              </p>
-            )}
+            <Field
+              label="Photo URL"
+              type="url"
+              value={photoUrl}
+              onChange={setPhotoUrl}
+              placeholder="https://example.com/recipe.jpg"
+            />
             <div className="visibility">
               <span className="field-label">Who can see this?</span>
               {(["Public", "Private"] as const).map((option) => (
@@ -1654,6 +1710,8 @@ function Settings({
   colourVision,
   setColourVision,
   onLogout,
+  onSave,
+  onDelete,
   profilePhoto,
   setProfilePhoto,
   user,
@@ -1668,10 +1726,17 @@ function Settings({
   colourVision: string
   setColourVision: (value: string) => void
   onLogout: () => void
+  onSave: (profile: ProfileUpdate) => Promise<void>
+  onDelete: () => Promise<void>
   profilePhoto: string | null
   setProfilePhoto: (value: string) => void
   user: UserProfile
 }) {
+  const [displayName, setDisplayName] = useState(user.displayName)
+  const [bio, setBio] = useState(user.bio ?? "")
+  const [settingsError, setSettingsError] = useState("")
+  const [accountDeleteError, setAccountDeleteError] = useState("")
+  const [accountDeleting, setAccountDeleting] = useState(false)
   const [units, setUnits] = useState(
     user.units.toLowerCase() === "imperial" ? "Imperial" : "Metric",
   )
@@ -1679,12 +1744,40 @@ function Settings({
   const [profilePhotoName, setProfilePhotoName] = useState("")
   const [profilePhotoError, setProfilePhotoError] = useState("")
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved">("idle")
-  const saveSettings = () => {
+  useEffect(() => {
+    if (saveState !== "saved") return
+    const timeout = window.setTimeout(() => setSaveState("idle"), 1800)
+    return () => window.clearTimeout(timeout)
+  }, [saveState])
+
+  const saveSettings = async () => {
+    if (!displayName.trim() || displayName.trim().length > 100 || bio.trim().length > 500) {
+      setSettingsError("Enter a display name up to 100 characters and a bio up to 500 characters.")
+      return
+    }
+    setSettingsError("")
     setSaveState("saving")
-    window.setTimeout(() => {
+    try {
+      await onSave({ displayName: displayName.trim(), bio: bio.trim() || null, darkMode, units })
       setSaveState("saved")
-      window.setTimeout(() => setSaveState("idle"), 1800)
-    }, 750)
+    } catch (error) {
+      setSaveState("idle")
+      setSettingsError(error instanceof Error ? error.message : "Unable to save your profile.")
+    }
+  }
+  const confirmAccountDeletion = async () => {
+    if (accountDeleting) return
+    setAccountDeleting(true)
+    setAccountDeleteError("")
+    try {
+      await onDelete()
+    } catch (error) {
+      setAccountDeleteError(
+        error instanceof Error ? error.message : "Unable to delete your account.",
+      )
+    } finally {
+      setAccountDeleting(false)
+    }
   }
   return (
     <main className="settings-page">
@@ -1747,6 +1840,11 @@ function Settings({
               )}
             </Button>
           </div>
+          {settingsError && (
+            <p className="field-error" role="alert">
+              {settingsError}
+            </p>
+          )}
           <section className="settings-card">
             <Heading as="h2">Profile details</Heading>
             <p>This information appears alongside your recipes and comments.</p>
@@ -1791,8 +1889,8 @@ function Settings({
               </div>
             </div>
             <div className="settings-fields">
-              <Field label="Display name" value={user.displayName} />
-              <Field label="Short bio" textarea value={user.bio ?? ""} />
+              <Field label="Display name" value={displayName} onChange={setDisplayName} />
+              <Field label="Short bio" textarea value={bio} onChange={setBio} />
             </div>
           </section>
           <section className="settings-card">
@@ -1917,9 +2015,15 @@ function Settings({
             <div className="danger-zone-row">
               <div>
                 <strong>Delete account</strong>
-                <p>Account deletion will be available after secure backend integration.</p>
+                <p>Permanently remove your account, recipes and favourites.</p>
               </div>
-              <Button variant="danger" onClick={() => setAccountDeleteOpen(true)}>
+              <Button
+                variant="danger"
+                onClick={() => {
+                  setAccountDeleteError("")
+                  setAccountDeleteOpen(true)
+                }}
+              >
                 <Icon name="trash" size={16} /> Delete account
               </Button>
             </div>
@@ -1928,7 +2032,9 @@ function Settings({
             <div
               className="modal-backdrop"
               role="presentation"
-              onClick={() => setAccountDeleteOpen(false)}
+              onClick={() => {
+                if (!accountDeleting) setAccountDeleteOpen(false)
+              }}
             >
               <div
                 className="modal"
@@ -1942,15 +2048,28 @@ function Settings({
                 </span>
                 <h2 id="account-delete-title">Delete your account?</h2>
                 <p>
-                  This is a prototype. Your account has not been deleted. Permanent deletion will
-                  require secure backend confirmation.
+                  This permanently deletes your account, recipes and favourites. This action cannot
+                  be undone.
                 </p>
+                {accountDeleteError && (
+                  <p className="field-error" role="alert">
+                    {accountDeleteError}
+                  </p>
+                )}
                 <div className="modal-actions">
-                  <Button variant="secondary" onClick={() => setAccountDeleteOpen(false)}>
+                  <Button
+                    variant="secondary"
+                    disabled={accountDeleting}
+                    onClick={() => setAccountDeleteOpen(false)}
+                  >
                     Cancel
                   </Button>
-                  <Button variant="danger" onClick={() => setAccountDeleteOpen(false)}>
-                    Close preview
+                  <Button
+                    variant="danger"
+                    disabled={accountDeleting}
+                    onClick={confirmAccountDeletion}
+                  >
+                    {accountDeleting ? "Deleting…" : "Yes, delete my account"}
                   </Button>
                 </div>
               </div>
@@ -1963,21 +2082,25 @@ function Settings({
 }
 
 function Favourites({
-  availableRecipes,
   openRecipe,
   favourites,
+  loading,
+  error,
+  retry,
   toggleFavourite,
-  likedRecipes,
-  toggleLike,
 }: {
-  availableRecipes: Recipe[]
   openRecipe: (recipe: Recipe) => void
-  favourites: Set<string>
-  toggleFavourite: (title: string) => void
-  likedRecipes: Set<string>
-  toggleLike: (title: string) => void
+  favourites: Map<number, Recipe>
+  toggleFavourite: (recipe: Recipe) => void
+  loading: boolean
+  error: string
+  retry: () => void
 }) {
-  const saved = availableRecipes.filter((recipe) => favourites.has(recipe.title))
+  const [search, setSearch] = useState("")
+  const term = search.trim().toLowerCase()
+  const saved = Array.from(favourites.values()).filter((recipe) =>
+    recipe.title.toLowerCase().includes(term),
+  )
   return (
     <main className="page-shell dashboard">
       <div className="dashboard-header">
@@ -1988,26 +2111,45 @@ function Favourites({
         </div>
         <div className="small-search">
           <Icon name="search" />
-          <input placeholder="Search saved recipes" />
+          <input
+            aria-label="Search saved recipes"
+            placeholder="Search saved recipes"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+          />
         </div>
       </div>
+      {loading && <p role="status">Loading your favourites…</p>}
+      {error && (
+        <div role="alert">
+          <p>{error}</p>
+          <Button onClick={retry}>Try again</Button>
+        </div>
+      )}
+      {!loading && !error && saved.length === 0 && (
+        <p>
+          {favourites.size
+            ? "No favourites match your search."
+            : "You haven’t saved any recipes yet."}
+        </p>
+      )}
       <div className="favourite-note">
         <Icon name="bookmark" filled />
         <span>
-          <strong>{saved.length} saved recipes</strong>
+          <strong>{favourites.size} saved recipes</strong>
           <small>Your collection is private and only visible to you.</small>
         </span>
       </div>
       <div className="recipe-grid">
         {saved.map((recipe) => (
           <RecipeCard
-            key={recipe.title}
+            key={recipe.id}
             recipe={recipe}
             onOpen={() => openRecipe(recipe)}
-            favourited={favourites.has(recipe.title)}
-            onFavourite={() => toggleFavourite(recipe.title)}
-            liked={likedRecipes.has(recipe.title)}
-            onLike={() => toggleLike(recipe.title)}
+            favourited
+            onFavourite={() => toggleFavourite(recipe)}
+            liked
+            onLike={() => toggleFavourite(recipe)}
           />
         ))}
       </div>
@@ -2165,26 +2307,42 @@ function DesignSystem({ navigate }: { navigate: (screen: Screen) => void }) {
   )
 }
 
-function DeleteDialog({ onCancel, onConfirm }: { onCancel: () => void; onConfirm: () => void }) {
+function DeleteDialog({
+  title,
+  pending,
+  error,
+  onCancel,
+  onConfirm,
+}: {
+  title: string
+  pending: boolean
+  error: string
+  onCancel: () => void
+  onConfirm: () => void
+}) {
   return (
     <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="delete-title">
       <div className="modal">
         <span className="danger-icon">
           <Icon name="trash" size={24} />
         </span>
-        <Heading as="h2" className="modal-title">
+        <h2 id="delete-title" className="modal-title">
           Delete this recipe?
-        </Heading>
+        </h2>
         <p>
-          This will permanently remove <strong>Lemon & herb orzo</strong> and its comments. This
-          action cannot be undone.
+          This will permanently remove <strong>{title}</strong>. This action cannot be undone.
         </p>
+        {error && (
+          <p className="field-error" role="alert">
+            {error}
+          </p>
+        )}
         <div className="modal-actions">
-          <Button variant="secondary" onClick={onCancel}>
+          <Button variant="secondary" onClick={onCancel} disabled={pending}>
             Keep recipe
           </Button>
-          <Button variant="danger" onClick={onConfirm}>
-            Yes, delete
+          <Button variant="danger" onClick={onConfirm} disabled={pending}>
+            {pending ? "Deleting…" : "Yes, delete"}
           </Button>
         </div>
       </div>
@@ -2196,7 +2354,6 @@ export default function App() {
   const [screen, setScreen] = useState<Screen>("home")
 
   const [availableRecipes, setAvailableRecipes] = useState<Recipe[]>([])
-  const [knownRecipes, setKnownRecipes] = useState<Map<number, Recipe>>(new Map())
   const [recipeRequest, setRecipeRequest] = useState({ search: "", page: 1 })
   const [recipePage, setRecipePage] = useState({ page: 0, pageSize: 12, totalCount: 0 })
   const [recipesLoading, setRecipesLoading] = useState(true)
@@ -2216,11 +2373,6 @@ export default function App() {
                 ...items.filter((item) => !current.some((recipe) => recipe.id === item.id)),
               ],
         )
-        setKnownRecipes((current) => {
-          const next = new Map(current)
-          for (const [index, item] of result.items.entries()) next.set(item.id, items[index])
-          return next
-        })
         setRecipePage({
           page: result.page,
           pageSize: result.pageSize,
@@ -2248,23 +2400,111 @@ export default function App() {
   }
   const [selectedRecipe, setSelectedRecipe] = useState<Recipe>(recipes[0])
   const [authUser, setAuthUser] = useState<UserProfile | null>(null)
+  const [token, setToken] = useState(() => {
+    const expiry = sessionStorage.getItem("recipehub-session-expiry")
+    return expiry && Date.parse(expiry) > Date.now()
+      ? sessionStorage.getItem("recipehub-session")
+      : null
+  })
   const loggedIn = authUser !== null
   const [profilePhoto, setProfilePhoto] = useState<string | null>(null)
-  const [createdRecipePhoto, setCreatedRecipePhoto] = useState<string | null>(null)
   const [dark, setDark] = useState(false)
   const [largeText, setLargeText] = useState(false)
   const [highContrast, setHighContrast] = useState(false)
   const [colourVision, setColourVision] = useState("default")
-  const [deleteOpen, setDeleteOpen] = useState(false)
-  const [created, setCreated] = useState(false)
-  const [deleted, setDeleted] = useState(false)
   const [toast, setToast] = useState("")
-  const [favourites, setFavourites] = useState(
-    new Set<string>(["Creamy tomato rigatoni", "Golden lentil soup", "Herby tomato panzanella"]),
-  )
-  const [likedRecipes, setLikedRecipes] = useState<Set<string>>(new Set())
+  const [owned, setOwned] = useState<OwnedRecipeDto[]>([])
+  const [ownedStatus, setOwnedStatus] = useState({ loading: false, error: "" })
+  const [ownedVersion, setOwnedVersion] = useState(0)
+  const [favourites, setFavourites] = useState<Map<number, Recipe>>(new Map())
+  const [favouriteStatus, setFavouriteStatus] = useState({ loading: false, error: "" })
+  const [favouriteVersion, setFavouriteVersion] = useState(0)
+  const favouritePending = useRef(false)
+  const activeToken = useRef(token)
+  const [editingId, setEditingId] = useState<number | null>(null)
+  const [editingRecipe, setEditingRecipe] = useState<RecipeDetailDto | null>(null)
+  const [editError, setEditError] = useState("")
+  const [deleteTarget, setDeleteTarget] = useState<OwnedRecipeDto | null>(null)
+  const [deletePending, setDeletePending] = useState(false)
+  const [deleteError, setDeleteError] = useState("")
+
+  const clearSession = () => {
+    activeToken.current = null
+    sessionStorage.removeItem("recipehub-session")
+    sessionStorage.removeItem("recipehub-session-expiry")
+    setToken(null)
+    setAuthUser(null)
+    setProfilePhoto(null)
+    setOwned([])
+    setFavourites(new Map())
+    setFavouriteStatus({ loading: false, error: "" })
+    setDeleteTarget(null)
+    setEditingRecipe(null)
+  }
+
+  useEffect(() => {
+    if (!token || authUser) return
+    const request = new AbortController()
+    getCurrentUser(token, request.signal)
+      .then((profile) => {
+        if (request.signal.aborted) return
+        setAuthUser(profile)
+        setDark(profile.darkMode)
+        setFavouriteStatus({ loading: true, error: "" })
+      })
+      .catch(() => {
+        if (!request.signal.aborted) clearSession()
+      })
+    return () => request.abort()
+  }, [token, authUser])
+
+  useEffect(() => {
+    if (!token || !loggedIn || screen !== "my-recipes") return
+    const request = new AbortController()
+    getMyRecipes(token, request.signal)
+      .then((items) => {
+        if (request.signal.aborted) return
+        setOwned(items)
+        setOwnedStatus({ loading: false, error: "" })
+      })
+      .catch(() => {
+        if (!request.signal.aborted)
+          setOwnedStatus({ loading: false, error: "Unable to load your recipes." })
+      })
+    return () => request.abort()
+  }, [token, loggedIn, screen, ownedVersion])
+
+  useEffect(() => {
+    if (!token || !loggedIn) return
+    const request = new AbortController()
+    getFavourites(token, request.signal)
+      .then((items) => {
+        if (request.signal.aborted) return
+        setFavourites(new Map(items.map((item) => [item.id, mapApiRecipe(item)])))
+        setFavouriteStatus({ loading: false, error: "" })
+      })
+      .catch(() => {
+        if (!request.signal.aborted)
+          setFavouriteStatus({ loading: false, error: "Unable to load your favourites." })
+      })
+    return () => request.abort()
+  }, [token, loggedIn, favouriteVersion])
+
+  useEffect(() => {
+    if (!token || screen !== "edit" || editingId === null) return
+    const request = new AbortController()
+    getRecipeById(editingId, token, request.signal)
+      .then((recipe) => {
+        if (!request.signal.aborted) setEditingRecipe(recipe)
+      })
+      .catch(() => {
+        if (!request.signal.aborted) setEditError("Unable to load this recipe for editing.")
+      })
+    return () => request.abort()
+  }, [token, screen, editingId])
 
   const navigate = (next: Screen) => {
+    if (next === "my-recipes") setOwnedStatus({ loading: true, error: "" })
     setScreen(next)
     window.scrollTo({ top: 0, behavior: "smooth" })
   }
@@ -2272,42 +2512,68 @@ export default function App() {
     setSelectedRecipe(recipe)
     navigate("detail")
   }
-  const handleAuthenticated = (response: UserProfile, isRegistration: boolean) => {
-    setAuthUser(response)
-    navigate("my-recipes")
-    setToast(
+  const handleAuthenticated = (
+    profile: UserProfile,
+    isRegistration: boolean,
+    jwt: string,
+    expiresAt: string,
+  ) => {
+    activeToken.current = jwt
+    sessionStorage.setItem("recipehub-session", jwt)
+    sessionStorage.setItem("recipehub-session-expiry", expiresAt)
+    setToken(jwt)
+    setAuthUser(profile)
+    setDark(profile.darkMode)
+    setFavouriteStatus({ loading: true, error: "" })
+    showToast(
       isRegistration
-        ? `Welcome to RecipeHub, ${response.displayName}!`
-        : `Welcome back, ${response.displayName}!`,
+        ? `Welcome to RecipeHub, ${profile.displayName}!`
+        : `Welcome back, ${profile.displayName}!`,
+      "my-recipes",
     )
-    window.setTimeout(() => setToast(""), 2600)
   }
-  const toggleFavourite = (title: string) => {
-    if (!loggedIn) {
+  const retryFavourites = () => {
+    setFavouriteStatus({ loading: true, error: "" })
+    setFavouriteVersion((current) => current + 1)
+  }
+  const toggleFavourite = async (recipe: Recipe) => {
+    if (!token || !loggedIn) {
       navigate("login")
       return
     }
-    setFavourites((current) => {
-      const next = new Set(current)
-      if (next.has(title)) {
-        next.delete(title)
-      } else {
-        next.add(title)
+    if (favouriteStatus.error) {
+      retryFavourites()
+      return
+    }
+    const id = recipe.id
+    if (id === undefined || favouriteStatus.loading || favouritePending.current) return
+    const saved = !favourites.has(id)
+    favouritePending.current = true
+    try {
+      await setRecipeFavourite(token, id, saved)
+      if (activeToken.current !== token) return
+      const updateCount = (item: Recipe) =>
+        item.id === id && item.likes !== null
+          ? { ...item, likes: Math.max(0, item.likes + (saved ? 1 : -1)) }
+          : item
+      setFavourites((current) => {
+        const next = new Map(current)
+        if (saved) next.set(id, updateCount(recipe))
+        else next.delete(id)
+        return next
+      })
+      setAvailableRecipes((current) => current.map(updateCount))
+      setSelectedRecipe(updateCount)
+    } catch {
+      if (activeToken.current === token) {
+        setFavouriteStatus({
+          loading: false,
+          error: "Unable to update your favourites. Try again.",
+        })
       }
-      return next
-    })
-  }
-  const toggleLike = (title: string) => {
-    if (!loggedIn) {
-      navigate("login")
-      return
+    } finally {
+      favouritePending.current = false
     }
-    setLikedRecipes((current) => {
-      const next = new Set(current)
-      if (next.has(title)) next.delete(title)
-      else next.add(title)
-      return next
-    })
   }
   const showToast = (message: string, next: Screen) => {
     setToast(message)
@@ -2343,8 +2609,6 @@ export default function App() {
           openRecipe={openRecipe}
           favourites={favourites}
           toggleFavourite={toggleFavourite}
-          likedRecipes={likedRecipes}
-          toggleLike={toggleLike}
         />
       )}
       {authScreen && (
@@ -2371,44 +2635,81 @@ export default function App() {
       )}
       {screen === "detail" && (
         <RecipeDetail
-          key={selectedRecipe.title}
+          key={selectedRecipe.id ?? selectedRecipe.title}
           recipe={selectedRecipe}
           loggedIn={loggedIn}
           user={authUser}
           navigate={navigate}
-          favourite={favourites.has(selectedRecipe.title)}
-          toggleFavourite={() => toggleFavourite(selectedRecipe.title)}
-          liked={likedRecipes.has(selectedRecipe.title)}
-          toggleLike={() => toggleLike(selectedRecipe.title)}
+          token={token}
+          favourite={selectedRecipe.id !== undefined && favourites.has(selectedRecipe.id)}
+          toggleFavourite={() => toggleFavourite(selectedRecipe)}
+          liked={selectedRecipe.id !== undefined && favourites.has(selectedRecipe.id)}
+          toggleLike={() => toggleFavourite(selectedRecipe)}
         />
       )}
-      {screen === "my-recipes" && (
+      {screen === "my-recipes" && loggedIn && (
         <MyRecipes
           navigate={navigate}
-          onDelete={() => setDeleteOpen(true)}
-          created={created}
-          deleted={deleted}
-          createdRecipePhoto={createdRecipePhoto}
-        />
-      )}
-      {screen === "create" && (
-        <RecipeEditor
-          mode="create"
-          navigate={navigate}
-          onSave={(photo) => {
-            if (photo) setCreatedRecipePhoto(photo)
-            setCreated(true)
-            showToast("Your recipe has been published.", "my-recipes")
+          owned={owned}
+          loading={ownedStatus.loading}
+          error={ownedStatus.error}
+          retry={() => {
+            setOwnedStatus({ loading: true, error: "" })
+            setOwnedVersion((current) => current + 1)
+          }}
+          onEdit={(recipe) => {
+            setEditingId(recipe.id)
+            setEditingRecipe(null)
+            setEditError("")
+            navigate("edit")
+          }}
+          onDelete={(recipe) => {
+            setDeleteTarget(recipe)
+            setDeleteError("")
           }}
         />
       )}
-      {screen === "edit" && (
+      {screen === "create" && token && (
         <RecipeEditor
-          mode="edit"
           navigate={navigate}
-          onSave={() => showToast("Recipe changes saved.", "my-recipes")}
+          onSave={async (recipe) => {
+            await saveRecipe(token, recipe)
+            if (activeToken.current !== token) return
+            requestRecipes(recipeRequest.search, 1)
+            showToast(
+              recipe.isPublic
+                ? "Your recipe has been published."
+                : "Your private recipe has been saved.",
+              "my-recipes",
+            )
+          }}
         />
       )}
+      {screen === "edit" &&
+        token &&
+        (editingRecipe ? (
+          <RecipeEditor
+            key={editingRecipe.id}
+            recipe={editingRecipe}
+            navigate={navigate}
+            onSave={async (recipe) => {
+              const saved = await saveRecipe(token, recipe, editingRecipe.id)
+              if (activeToken.current !== token) return
+              setFavourites((current) =>
+                current.has(saved.id)
+                  ? new Map(current).set(saved.id, mapApiRecipe(saved))
+                  : current,
+              )
+              requestRecipes(recipeRequest.search, 1)
+              showToast("Recipe changes saved.", "my-recipes")
+            }}
+          />
+        ) : (
+          <main className="page-shell dashboard">
+            <Button onClick={() => navigate("my-recipes")}>Back to My recipes</Button>
+            {editError ? <p role="alert">{editError}</p> : <p role="status">Loading recipe…</p>}
+          </main>
+        ))}
       {screen === "settings" && authUser && (
         <Settings
           navigate={navigate}
@@ -2424,34 +2725,71 @@ export default function App() {
           setProfilePhoto={setProfilePhoto}
           user={authUser}
           onLogout={() => {
-            setAuthUser(null)
-            setProfilePhoto(null)
-            setFavourites(new Set())
-            setLikedRecipes(new Set())
-            navigate("home")
-            setToast("You have logged out.")
-            window.setTimeout(() => setToast(""), 2600)
+            clearSession()
+            showToast("You have logged out.", "home")
+          }}
+          onSave={async (profile) => {
+            if (!token) throw new Error("Please sign in again.")
+            await updateProfile(token, profile)
+            if (activeToken.current === token) setAuthUser({ ...authUser, ...profile })
+          }}
+          onDelete={async () => {
+            if (!token) throw new Error("Please sign in again.")
+            await deleteAccount(token)
+            if (activeToken.current !== token) return
+            clearSession()
+            requestRecipes(recipeRequest.search, 1)
+            showToast("Your account has been deleted.", "home")
           }}
         />
       )}
       {screen === "favourites" && (
         <Favourites
-          availableRecipes={Array.from(knownRecipes.values())}
+          loading={favouriteStatus.loading || (!!token && !loggedIn)}
+          error={favouriteStatus.error}
+          retry={retryFavourites}
           openRecipe={openRecipe}
           favourites={favourites}
           toggleFavourite={toggleFavourite}
-          likedRecipes={likedRecipes}
-          toggleLike={toggleLike}
         />
       )}
       {screen === "design-system" && <DesignSystem navigate={navigate} />}
-      {deleteOpen && (
+      {screen !== "favourites" && favouriteStatus.error && (
+        <div className="toast" role="alert">
+          {favouriteStatus.error}
+        </div>
+      )}
+      {deleteTarget && token && (
         <DeleteDialog
-          onCancel={() => setDeleteOpen(false)}
-          onConfirm={() => {
-            setDeleteOpen(false)
-            setDeleted(true)
-            setToast("Recipe deleted.")
+          title={deleteTarget.title}
+          pending={deletePending}
+          error={deleteError}
+          onCancel={() => setDeleteTarget(null)}
+          onConfirm={async () => {
+            if (deletePending) return
+            setDeletePending(true)
+            setDeleteError("")
+            try {
+              await deleteRecipe(token, deleteTarget.id)
+              if (activeToken.current !== token) return
+              setDeleteTarget(null)
+              setOwned((current) => current.filter((recipe) => recipe.id !== deleteTarget.id))
+              setFavourites((current) => {
+                const next = new Map(current)
+                next.delete(deleteTarget.id)
+                return next
+              })
+              requestRecipes(recipeRequest.search, 1)
+              showToast("Recipe deleted.", "my-recipes")
+              setOwnedVersion((current) => current + 1)
+            } catch (error) {
+              if (activeToken.current === token)
+                setDeleteError(
+                  error instanceof Error ? error.message : "Unable to delete the recipe.",
+                )
+            } finally {
+              setDeletePending(false)
+            }
           }}
         />
       )}

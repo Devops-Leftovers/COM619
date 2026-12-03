@@ -8,6 +8,7 @@ export interface RecipeSummaryDto {
   servings: number
   photoUrl: string | null
   authorName: string
+  likeCount?: number
 }
 
 export interface IngredientDto {
@@ -51,12 +52,94 @@ export async function getRecipes(
   return response.json()
 }
 
-export async function getRecipeById(id: number): Promise<RecipeDetailDto> {
-  const response = await fetch(apiUrl(`/api/recipes/${id}`))
+export interface SaveRecipeRequest {
+  title: string
+  description: string | null
+  cookingTimeMinutes: number
+  servings: number
+  photoUrl: string | null
+  isPublic: boolean
+  ingredients: IngredientDto[]
+  steps: string[]
+}
 
+async function recipeRequest(path: string, action: string, options: RequestInit) {
+  const response = await fetch(apiUrl(`/api/recipes${path}`), options).catch(() => {
+    throw new Error("Unable to reach RecipeHub. Please try again.")
+  })
   if (!response.ok) {
-    throw new Error(`Failed to fetch recipe ${id}: ${response.status}`)
+    const problem = await response.json().catch(() => null)
+    const errors = Object.values(problem?.errors ?? {})
+      .flat()
+      .filter((message): message is string => typeof message === "string")
+    throw new Error(errors.join(" ") || `Unable to ${action} (${response.status}).`)
   }
+  return response
+}
 
+export async function getRecipeById(
+  id: number,
+  token?: string,
+  signal?: AbortSignal,
+): Promise<RecipeDetailDto> {
+  const response = await recipeRequest(`/${id}`, "load the recipe", {
+    signal,
+    headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+  })
   return response.json()
+}
+
+export async function saveRecipe(
+  token: string,
+  recipe: SaveRecipeRequest,
+  id?: number,
+): Promise<RecipeDetailDto> {
+  const response = await recipeRequest(id === undefined ? "" : `/${id}`, "save the recipe", {
+    method: id === undefined ? "POST" : "PUT",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(recipe),
+  })
+  return response.json()
+}
+
+export async function deleteRecipe(token: string, id: number): Promise<void> {
+  await recipeRequest(`/${id}`, "delete the recipe", {
+    method: "DELETE",
+    headers: { Authorization: `Bearer ${token}` },
+  })
+}
+
+export interface OwnedRecipeDto extends RecipeSummaryDto {
+  isPublic: boolean
+  updatedAt: string | null
+}
+
+export async function getMyRecipes(token: string, signal: AbortSignal): Promise<OwnedRecipeDto[]> {
+  const response = await recipeRequest("/mine", "load your recipes", {
+    signal,
+    headers: { Authorization: `Bearer ${token}` },
+  })
+  return response.json()
+}
+
+export async function getFavourites(
+  token: string,
+  signal: AbortSignal,
+): Promise<RecipeSummaryDto[]> {
+  const response = await fetch(apiUrl("/api/favourites"), {
+    signal,
+    headers: { Authorization: `Bearer ${token}` },
+  })
+  if (!response.ok) throw new Error("Unable to load your favourites.")
+  return response.json()
+}
+
+export async function setRecipeFavourite(token: string, id: number, saved: boolean): Promise<void> {
+  await recipeRequest(`/${id}/favourite`, "update the favourite", {
+    method: saved ? "POST" : "DELETE",
+    headers: { Authorization: `Bearer ${token}` },
+  })
 }
