@@ -14,10 +14,12 @@
 
 using System.Security.Claims;
 
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 using RecipeHub.Api.Contracts.Recipes;
+using RecipeHub.Core.Entities;
 using RecipeHub.Infrastructure.Data;
 
 namespace RecipeHub.Api.Controllers
@@ -81,12 +83,8 @@ namespace RecipeHub.Api.Controllers
                 .Include(r => r.Steps)
                 .FirstOrDefaultAsync(r => r.Id == id);
 
-            if (recipe is null)
-                return NotFound();
-
             // Private recipes are only visible to their author.
-            var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub");
-            if (!recipe.IsPublic && recipe.AuthorId != currentUserId)
+            if (recipe is null || (!recipe.IsPublic && recipe.AuthorId != CurrentUserId))
                 return NotFound();
 
             var authorName = await db.Users
@@ -94,21 +92,117 @@ namespace RecipeHub.Api.Controllers
                 .Select(u => u.DisplayName)
                 .FirstOrDefaultAsync() ?? "Unknown";
 
-            return Ok(new RecipeDetailDto(
-                recipe.Id,
-                recipe.Title,
-                recipe.Description,
-                recipe.CookingTimeMinutes,
-                recipe.Servings,
-                recipe.PhotoUrl,
-                recipe.IsPublic,
-                recipe.AuthorId,
-                authorName,
-                recipe.CreatedAt,
-                recipe.Ingredients.OrderBy(i => i.SortOrder)
-                    .Select(i => new IngredientDto(i.Name, i.Amount, i.Unit)).ToList(),
-                recipe.Steps.OrderBy(s => s.StepNumber)
-                    .Select(s => new StepDto(s.StepNumber, s.Instruction)).ToList()));
+            return Ok(ToDetailDto(recipe, authorName));
+        }
+
+        // POST /api/recipes
+        [Authorize]
+        [HttpPost]
+        public async Task<ActionResult<RecipeDetailDto>> CreateRecipe(SaveRecipeRequest request)
+        {
+            var user = await db.Users.FindAsync(CurrentUserId);
+            if (user is null)
+                return Unauthorized();
+
+            var recipe = new Recipe { AuthorId = user.Id, CreatedAt = DateTime.UtcNow };
+            Apply(request, recipe);
+
+            db.Recipes.Add(recipe);
+            await db.SaveChangesAsync();
+
+            return CreatedAtAction(nameof(GetRecipe), new { id = recipe.Id },
+                ToDetailDto(recipe, user.DisplayName));
+        }
+
+        // PUT /api/recipes/5
+        [Authorize]
+        [HttpPut("{id:int}")]
+        public async Task<ActionResult<RecipeDetailDto>> UpdateRecipe(int id, SaveRecipeRequest request)
+        {
+            var recipe = await db.Recipes
+                .Include(r => r.Ingredients)
+                .Include(r => r.Steps)
+                .FirstOrDefaultAsync(r => r.Id == id);
+
+            if (recipe is null || (!recipe.IsPublic && recipe.AuthorId != CurrentUserId))
+                return NotFound();
+            if (recipe.AuthorId != CurrentUserId)
+                return Forbid();
+
+            Apply(request, recipe);
+            await db.SaveChangesAsync();
+
+            var authorName = await db.Users
+                .Where(u => u.Id == recipe.AuthorId)
+                .Select(u => u.DisplayName)
+                .FirstAsync();
+
+            return Ok(ToDetailDto(recipe, authorName));
+        }
+
+        // DELETE /api/recipes/5
+        [Authorize]
+        [HttpDelete("{id:int}")]
+        public async Task<IActionResult> DeleteRecipe(int id)
+        {
+            var recipe = await db.Recipes.FirstOrDefaultAsync(r => r.Id == id);
+
+            if (recipe is null || (!recipe.IsPublic && recipe.AuthorId != CurrentUserId))
+                return NotFound();
+            if (recipe.AuthorId != CurrentUserId)
+                return Forbid();
+
+            db.Recipes.Remove(recipe);
+            await db.SaveChangesAsync();
+
+            return NoContent();
+        }
+
+        private string? CurrentUserId =>
+            User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub");
+
+        private static RecipeDetailDto ToDetailDto(Recipe recipe, string authorName) => new(
+            recipe.Id,
+            recipe.Title,
+            recipe.Description,
+            recipe.CookingTimeMinutes,
+            recipe.Servings,
+            recipe.PhotoUrl,
+            recipe.IsPublic,
+            recipe.AuthorId,
+            authorName,
+            recipe.CreatedAt,
+            recipe.Ingredients.OrderBy(i => i.SortOrder)
+                .Select(i => new IngredientDto(i.Name, i.Amount, i.Unit)).ToList(),
+            recipe.Steps.OrderBy(s => s.StepNumber)
+                .Select(s => new StepDto(s.StepNumber, s.Instruction)).ToList());
+
+        // Copies the request onto the entity. Used by both create and update.
+        private static void Apply(SaveRecipeRequest request, Recipe recipe)
+        {
+            recipe.Title = request.Title.Trim();
+            recipe.Description = request.Description?.Trim();
+            recipe.CookingTimeMinutes = request.CookingTimeMinutes;
+            recipe.Servings = request.Servings;
+            recipe.PhotoUrl = request.PhotoUrl;
+            recipe.IsPublic = request.IsPublic;
+            recipe.UpdatedAt = DateTime.UtcNow;
+
+            recipe.Ingredients.Clear();
+            recipe.Ingredients.AddRange(request.Ingredients.Select((i, index) => new Ingredient
+            {
+                Name = i.Name.Trim(),
+                Amount = i.Amount,
+                Unit = i.Unit?.Trim(),
+                SortOrder = index
+            }));
+
+            recipe.Steps.Clear();
+            recipe.Steps.AddRange(request.Steps.Select((text, index) => new Step
+            {
+                StepNumber = index + 1,
+                Instruction = text.Trim()
+            }));
         }
     }
 }

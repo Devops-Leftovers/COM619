@@ -12,6 +12,12 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+using System.ComponentModel.DataAnnotations;
+
+using Microsoft.AspNetCore.Authorization;
+
+using RecipeHub.Core.Entities;
+
 namespace RecipeHub.Api.Contracts.Recipes
 {
     public record RecipeSummaryDto(
@@ -42,4 +48,44 @@ namespace RecipeHub.Api.Contracts.Recipes
         IReadOnlyList<StepDto> Steps);
 
     public record PagedResult<T>(IReadOnlyList<T> Items, int Page, int PageSize, int TotalCount);
+
+    public class SaveRecipeRequest
+    {
+        [Required, MaxLength(200)]
+        public string Title { get; set; } = "";
+
+        [MaxLength(2000)]
+        public string? Description { get; set; }
+
+        [Range(1, 1440)]
+        public int CookingTimeMinutes { get; set; }
+
+        [Range(1, 50)]
+        public int Servings { get; set; }
+
+        [MaxLength(500), Url]
+        public string? PhotoUrl { get; set; }
+
+        public bool IsPublic { get; set; }
+
+        [MinLength(1)]
+        public List<SaveIngredientRequest> Ingredients { get; set; } = new();
+
+        [MinLength(1)]
+        public List<string> Steps { get; set; } = new();
+    }
+
+    public class SaveIngredientRequest
+    {
+        [Required, MaxLength(200)]
+        public string Name { get; set; } = "";
+
+        [Range(0, 100000)]
+        public decimal? Amount { get; set; }
+
+        [MaxLength(50)]
+        public string? Unit { get; set; }
+    }
+
+
 }

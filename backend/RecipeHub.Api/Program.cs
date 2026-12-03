@@ -31,7 +31,7 @@ var frontendOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Ge
 builder.Services.AddCors(options =>
     options.AddPolicy("RecipeHubFrontend", policy =>
         policy.WithOrigins(frontendOrigins)
-            .WithMethods("GET", "POST")
+            .WithMethods("GET", "POST", "PUT", "DELETE")
             .WithHeaders("Authorization", "Content-Type")));
 
 builder.Services.AddDbContext<AppDbContext>(options =>
