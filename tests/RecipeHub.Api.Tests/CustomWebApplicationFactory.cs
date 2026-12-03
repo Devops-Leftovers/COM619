@@ -35,6 +35,11 @@ namespace RecipeHub.Api.Tests
     {
         private readonly string _databaseName = $"RecipeHubTests-{Guid.NewGuid()}";
 
+        public CustomWebApplicationFactory()
+        {
+            ClientOptions.BaseAddress = new Uri("https://localhost");
+        }
+
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
             builder.UseEnvironment("Testing");

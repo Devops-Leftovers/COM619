@@ -185,9 +185,7 @@ test.describe("RecipeHub Acceptance Tests", () => {
     await expect(page.getByText("Creamy tomato rigatoni").first()).toBeVisible()
   })
 
-  test("Login rejects invalid credentials and opens the verified profile after retry", async ({
-    page,
-  }) => {
+  test("Login verifies the profile and saves favourites across a reload", async ({ page }) => {
     const token = randomUUID()
     const profile = {
       id: "browser-test-user",
@@ -219,6 +217,22 @@ test.describe("RecipeHub Acceptance Tests", () => {
       const authenticated = route.request().headers().authorization === `Bearer ${token}`
       await route.fulfill(authenticated ? { json: profile } : { status: 401 })
     })
+    await page.route("**/api/recipes/mine", async (route) => {
+      expect(route.request().headers().authorization).toBe(`Bearer ${token}`)
+      await route.fulfill({ json: [] })
+    })
+    let saved = false
+    await page.route("**/api/favourites", async (route) => {
+      expect(route.request().headers().authorization).toBe(`Bearer ${token}`)
+      await route.fulfill({ json: saved ? [{ ...mockRecipes[0], likeCount: 1 }] : [] })
+    })
+    await page.route("**/api/recipes/1/favourite", async (route) => {
+      expect(route.request().headers().authorization).toBe(`Bearer ${token}`)
+      const method = route.request().method()
+      expect(method).toBe(saved ? "DELETE" : "POST")
+      saved = method === "POST"
+      await route.fulfill({ status: 204 })
+    })
     await page.goto("/")
 
     const login = page.getByRole("button", { name: "Log in", exact: true })
@@ -237,6 +251,17 @@ test.describe("RecipeHub Acceptance Tests", () => {
     await page.getByRole("button", { name: "Open profile" }).click()
     await expect(page.getByLabel("Display name")).toHaveValue(profile.displayName)
     await expect(page.getByLabel("Short bio")).toHaveValue(profile.bio)
+
+    await page.getByRole("button", { name: "Discover" }).click()
+    await page.getByRole("button", { name: /^Like Creamy tomato rigatoni$/ }).click()
+    await expect(
+      page.getByRole("button", { name: /^Unlike Creamy tomato rigatoni$/ }),
+    ).toBeVisible()
+
+    await page.reload()
+    await page.getByRole("button", { name: "Favourites", exact: true }).click()
+    await page.getByRole("button", { name: /^Unlike Creamy tomato rigatoni$/ }).click()
+    await expect(page.getByRole("button", { name: "Open Creamy tomato rigatoni" })).toHaveCount(0)
   })
 
   test("Registration page renders correctly", async ({ page }) => {
