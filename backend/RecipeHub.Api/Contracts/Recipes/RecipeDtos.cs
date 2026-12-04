@@ -87,5 +87,13 @@ namespace RecipeHub.Api.Contracts.Recipes
         public string? Unit { get; set; }
     }
 
+    public record MyRecipeDto(
+    int Id,
+    string Title,
+    int CookingTimeMinutes,
+    string? PhotoUrl,
+    bool IsPublic,
+    DateTime UpdatedAt);
+
 
 }
