@@ -14,10 +14,6 @@
 
 using System.ComponentModel.DataAnnotations;
 
-using Microsoft.AspNetCore.Authorization;
-
-using RecipeHub.Core.Entities;
-
 namespace RecipeHub.Api.Contracts.Recipes
 {
     public record RecipeSummaryDto(
@@ -27,7 +23,8 @@ namespace RecipeHub.Api.Contracts.Recipes
         int CookingTimeMinutes,
         int Servings,
         string? PhotoUrl,
-        string AuthorName);
+        string AuthorName,
+        int LikeCount);
 
     public record IngredientDto(string Name, decimal? Amount, string? Unit);
 
@@ -45,7 +42,17 @@ namespace RecipeHub.Api.Contracts.Recipes
         string AuthorName,
         DateTime CreatedAt,
         IReadOnlyList<IngredientDto> Ingredients,
-        IReadOnlyList<StepDto> Steps);
+        IReadOnlyList<StepDto> Steps,
+        int LikeCount);
+
+    public record MyRecipeDto(
+        int Id,
+        string Title,
+        int CookingTimeMinutes,
+        string? PhotoUrl,
+        bool IsPublic,
+        DateTime UpdatedAt,
+        int LikeCount);
 
     public record PagedResult<T>(IReadOnlyList<T> Items, int Page, int PageSize, int TotalCount);
 
@@ -86,14 +93,4 @@ namespace RecipeHub.Api.Contracts.Recipes
         [MaxLength(50)]
         public string? Unit { get; set; }
     }
-
-    public record MyRecipeDto(
-    int Id,
-    string Title,
-    int CookingTimeMinutes,
-    string? PhotoUrl,
-    bool IsPublic,
-    DateTime UpdatedAt);
-
-
 }

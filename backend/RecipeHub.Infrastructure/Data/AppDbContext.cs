@@ -52,6 +52,13 @@ namespace RecipeHub.Infrastructure.Data
             }
         }
 
+        public DbSet<Favourite> Favourites
+        {
+            get
+            {
+                return Set<Favourite>();
+            }
+        }
         #region Required
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
