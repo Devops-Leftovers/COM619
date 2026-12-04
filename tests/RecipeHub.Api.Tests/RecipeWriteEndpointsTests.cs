@@ -188,5 +188,29 @@ namespace RecipeHub.Api.Tests
 
             Assert.Contains(method, response.Headers.GetValues("Access-Control-Allow-Methods").Single());
         }
+
+        [Fact]
+        public async Task Mine_WithoutToken_ReturnsUnauthorized()
+        {
+            var response = await factory.CreateClient().GetAsync("/api/recipes/mine");
+
+            Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        }
+
+        [Fact]
+        public async Task Mine_ReturnsOnlyMyRecipes_IncludingPrivate()
+        {
+            var me = await CreateUserClientAsync();
+            var other = await CreateUserClientAsync();
+            await CreateAsync(me, ValidRecipe("My public"));
+            await CreateAsync(me, ValidRecipe("My private", isPublic: false));
+            await CreateAsync(other, ValidRecipe("Not mine"));
+
+            var recipes = await me.GetFromJsonAsync<List<MyRecipeDto>>("/api/recipes/mine");
+
+            Assert.Equal(2, recipes!.Count);
+            Assert.Contains(recipes, r => r.Title == "My private" && !r.IsPublic);
+            Assert.DoesNotContain(recipes, r => r.Title == "Not mine");
+        }
     }
 }
