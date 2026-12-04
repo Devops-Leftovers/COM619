@@ -67,7 +67,8 @@ namespace RecipeHub.Api.Controllers
                     x.Recipe.CookingTimeMinutes,
                     x.Recipe.Servings,
                     x.Recipe.PhotoUrl,
-                    x.AuthorName))
+                    x.AuthorName,
+                    db.Favourites.Count(f => f.RecipeId == x.Recipe.Id)))
                 .ToListAsync();
 
             return Ok(new PagedResult<RecipeSummaryDto>(items, page, pageSize, totalCount));
@@ -92,7 +93,8 @@ namespace RecipeHub.Api.Controllers
                 .Select(u => u.DisplayName)
                 .FirstOrDefaultAsync() ?? "Unknown";
 
-            return Ok(ToDetailDto(recipe, authorName));
+            var likeCount = await db.Favourites.CountAsync(f => f.RecipeId == recipe.Id);
+            return Ok(ToDetailDto(recipe, authorName, likeCount));
         }
 
         // GET /api/recipes/mine
@@ -107,7 +109,8 @@ namespace RecipeHub.Api.Controllers
                 .Where(r => r.AuthorId == userId)
                 .OrderByDescending(r => r.UpdatedAt)
                 .Select(r => new MyRecipeDto(
-                    r.Id, r.Title, r.CookingTimeMinutes, r.PhotoUrl, r.IsPublic, r.UpdatedAt))
+                    r.Id, r.Title, r.CookingTimeMinutes, r.PhotoUrl, r.IsPublic, r.UpdatedAt,
+                    db.Favourites.Count(f => f.RecipeId == r.Id)))
                 .ToListAsync();
 
             return Ok(recipes);
@@ -129,7 +132,7 @@ namespace RecipeHub.Api.Controllers
             await db.SaveChangesAsync();
 
             return CreatedAtAction(nameof(GetRecipe), new { id = recipe.Id },
-                ToDetailDto(recipe, user.DisplayName));
+                ToDetailDto(recipe, user.DisplayName, 0));
         }
 
         // PUT /api/recipes/5
@@ -155,7 +158,8 @@ namespace RecipeHub.Api.Controllers
                 .Select(u => u.DisplayName)
                 .FirstAsync();
 
-            return Ok(ToDetailDto(recipe, authorName));
+            var likeCount = await db.Favourites.CountAsync(f => f.RecipeId == recipe.Id);
+            return Ok(ToDetailDto(recipe, authorName, likeCount));
         }
 
         // DELETE /api/recipes/5
@@ -179,7 +183,7 @@ namespace RecipeHub.Api.Controllers
         private string? CurrentUserId =>
             User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub");
 
-        private static RecipeDetailDto ToDetailDto(Recipe recipe, string authorName) => new(
+        private static RecipeDetailDto ToDetailDto(Recipe recipe, string authorName, int likeCount) => new(
             recipe.Id,
             recipe.Title,
             recipe.Description,
@@ -193,7 +197,8 @@ namespace RecipeHub.Api.Controllers
             recipe.Ingredients.OrderBy(i => i.SortOrder)
                 .Select(i => new IngredientDto(i.Name, i.Amount, i.Unit)).ToList(),
             recipe.Steps.OrderBy(s => s.StepNumber)
-                .Select(s => new StepDto(s.StepNumber, s.Instruction)).ToList());
+                .Select(s => new StepDto(s.StepNumber, s.Instruction)).ToList(),
+            likeCount);
 
         // Copies the request onto the entity. Used by both create and update.
         private static void Apply(SaveRecipeRequest request, Recipe recipe)
