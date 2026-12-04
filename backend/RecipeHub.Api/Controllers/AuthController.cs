@@ -70,55 +70,55 @@ namespace RecipeHub.Api.Controllers
             return Ok(new { user.Id, user.DisplayName, user.Email, user.Bio, user.DarkMode, user.Units });
         }
 
-[Authorize]
-[HttpPut("me")]
-public async Task<IActionResult> UpdateMe(UpdateProfileRequest request)
-{
-    // Get the ID of the currently logged-in user.
-    var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)
-                 ?? User.FindFirstValue("sub");
+        [Authorize]
+        [HttpPut("me")]
+        public async Task<IActionResult> UpdateMe(UpdateProfileRequest request)
+        {
+            // Get the ID of the currently logged-in user.
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)
+                         ?? User.FindFirstValue("sub");
 
-    if (userId is null)
-        return Unauthorized();
+            if (userId is null)
+                return Unauthorized();
 
-    // Find that user in the database.
-    var user = await userManager.FindByIdAsync(userId);
+            // Find that user in the database.
+            var user = await userManager.FindByIdAsync(userId);
 
-    if (user is null)
-        return Unauthorized();
+            if (user is null)
+                return Unauthorized();
 
-    // Update only the profile fields.
-    user.DisplayName = request.DisplayName.Trim();
+            // Update only the profile fields.
+            user.DisplayName = request.DisplayName.Trim();
 
-    user.Bio = string.IsNullOrWhiteSpace(request.Bio)
-        ? null
-        : request.Bio.Trim();
+            user.Bio = string.IsNullOrWhiteSpace(request.Bio)
+                ? null
+                : request.Bio.Trim();
 
-    user.DarkMode = request.DarkMode;
+            user.DarkMode = request.DarkMode;
 
-    user.Units = request.Units;
+            user.Units = request.Units;
 
-    // Save the changes.
-    var result = await userManager.UpdateAsync(user);
+            // Save the changes.
+            var result = await userManager.UpdateAsync(user);
 
-    if (!result.Succeeded)
-    {
-        foreach (var error in result.Errors)
-            ModelState.AddModelError(error.Code, error.Description);
+            if (!result.Succeeded)
+            {
+                foreach (var error in result.Errors)
+                    ModelState.AddModelError(error.Code, error.Description);
 
-        return ValidationProblem(ModelState);
-    }
+                return ValidationProblem(ModelState);
+            }
 
-    return Ok(new
-    {
-        user.Id,
-        user.DisplayName,
-        user.Email,
-        user.Bio,
-        user.DarkMode,
-        user.Units
-    });
-}
+            return Ok(new
+            {
+                user.Id,
+                user.DisplayName,
+                user.Email,
+                user.Bio,
+                user.DarkMode,
+                user.Units
+            });
+        }
 
 
         private AuthResponse BuildResponse(AppUser user)
