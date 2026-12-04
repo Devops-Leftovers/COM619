@@ -11,6 +11,7 @@
 // WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 // See the License for the specific language governing permissions and
 // limitations under the License.
+
 using System.Security.Claims;
 
 using Microsoft.AspNetCore.Authorization;
@@ -19,13 +20,17 @@ using Microsoft.AspNetCore.Mvc;
 
 using RecipeHub.Api.Contracts.Auth;
 using RecipeHub.Api.Services;
+using RecipeHub.Infrastructure.Data;
 using RecipeHub.Infrastructure.Identity;
 
 namespace RecipeHub.Api.Controllers
 {
     [ApiController]
     [Route("api/auth")]
-    public class AuthController(UserManager<AppUser> userManager, ITokenService tokenService) : ControllerBase
+    public class AuthController(
+        UserManager<AppUser> userManager,
+        ITokenService tokenService,
+        AppDbContext db) : ControllerBase
     {
         [HttpPost("register")]
         public async Task<ActionResult<AuthResponse>> Register(RegisterRequest request)
@@ -62,9 +67,7 @@ namespace RecipeHub.Api.Controllers
         [HttpGet("me")]
         public async Task<IActionResult> Me()
         {
-            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)
-                         ?? User.FindFirstValue("sub");
-            var user = userId is null ? null : await userManager.FindByIdAsync(userId);
+            var user = await GetCurrentUserAsync();
             if (user is null) return Unauthorized();
 
             return Ok(new { user.Id, user.DisplayName, user.Email, user.Bio, user.DarkMode, user.Units });
@@ -74,52 +77,60 @@ namespace RecipeHub.Api.Controllers
         [HttpPut("me")]
         public async Task<IActionResult> UpdateMe(UpdateProfileRequest request)
         {
-            // Get the ID of the currently logged-in user.
-            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)
-                         ?? User.FindFirstValue("sub");
-
-            if (userId is null)
-                return Unauthorized();
-
-            // Find that user in the database.
-            var user = await userManager.FindByIdAsync(userId);
-
+            var user = await GetCurrentUserAsync();
             if (user is null)
                 return Unauthorized();
 
             // Update only the profile fields.
             user.DisplayName = request.DisplayName.Trim();
-
-            user.Bio = string.IsNullOrWhiteSpace(request.Bio)
-                ? null
-                : request.Bio.Trim();
-
+            user.Bio = string.IsNullOrWhiteSpace(request.Bio) ? null : request.Bio.Trim();
             user.DarkMode = request.DarkMode;
-
             user.Units = request.Units;
 
-            // Save the changes.
             var result = await userManager.UpdateAsync(user);
-
             if (!result.Succeeded)
             {
                 foreach (var error in result.Errors)
                     ModelState.AddModelError(error.Code, error.Description);
-
                 return ValidationProblem(ModelState);
             }
 
-            return Ok(new
-            {
-                user.Id,
-                user.DisplayName,
-                user.Email,
-                user.Bio,
-                user.DarkMode,
-                user.Units
-            });
+            return Ok(new { user.Id, user.DisplayName, user.Email, user.Bio, user.DarkMode, user.Units });
         }
 
+        // DELETE /api/auth/me
+        [Authorize]
+        [HttpDelete("me")]
+        public async Task<IActionResult> DeleteMe(DeleteAccountRequest request)
+        {
+            var user = await GetCurrentUserAsync();
+            if (user is null)
+                return Unauthorized();
+
+            // Ask for the password again so a stolen token can't delete the account.
+            if (!await userManager.CheckPasswordAsync(user, request.Password))
+            {
+                ModelState.AddModelError(nameof(request.Password), "Password is incorrect.");
+                return ValidationProblem(ModelState);
+            }
+
+            // Remove everything that belongs to the user. Nothing is saved yet:
+            // DeleteAsync saves it all together with the user in one transaction.
+            db.Favourites.RemoveRange(db.Favourites.Where(f => f.UserId == user.Id));
+            db.Recipes.RemoveRange(db.Recipes.Where(r => r.AuthorId == user.Id));
+
+            var result = await userManager.DeleteAsync(user);
+            if (!result.Succeeded)
+                return Problem("The account could not be deleted.");
+
+            return NoContent();
+        }
+
+        private async Task<AppUser?> GetCurrentUserAsync()
+        {
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub");
+            return userId is null ? null : await userManager.FindByIdAsync(userId);
+        }
 
         private AuthResponse BuildResponse(AppUser user)
         {
