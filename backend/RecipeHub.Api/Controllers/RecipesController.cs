@@ -95,6 +95,24 @@ namespace RecipeHub.Api.Controllers
             return Ok(ToDetailDto(recipe, authorName));
         }
 
+        // GET /api/recipes/mine
+        [Authorize]
+        [HttpGet("mine")]
+        public async Task<ActionResult<IReadOnlyList<MyRecipeDto>>> GetMyRecipes()
+        {
+            var userId = CurrentUserId;
+
+            var recipes = await db.Recipes
+                .AsNoTracking()
+                .Where(r => r.AuthorId == userId)
+                .OrderByDescending(r => r.UpdatedAt)
+                .Select(r => new MyRecipeDto(
+                    r.Id, r.Title, r.CookingTimeMinutes, r.PhotoUrl, r.IsPublic, r.UpdatedAt))
+                .ToListAsync();
+
+            return Ok(recipes);
+        }
+
         // POST /api/recipes
         [Authorize]
         [HttpPost]
