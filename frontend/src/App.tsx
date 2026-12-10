@@ -1727,7 +1727,7 @@ function Settings({
   setColourVision: (value: string) => void
   onLogout: () => void
   onSave: (profile: ProfileUpdate) => Promise<void>
-  onDelete: () => Promise<void>
+  onDelete: (password: string) => Promise<void>
   profilePhoto: string | null
   setProfilePhoto: (value: string) => void
   user: UserProfile
@@ -1741,6 +1741,7 @@ function Settings({
     user.units.toLowerCase() === "imperial" ? "Imperial" : "Metric",
   )
   const [accountDeleteOpen, setAccountDeleteOpen] = useState(false)
+  const [deletePassword, setDeletePassword] = useState("")
   const [profilePhotoName, setProfilePhotoName] = useState("")
   const [profilePhotoError, setProfilePhotoError] = useState("")
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved">("idle")
@@ -1765,12 +1766,22 @@ function Settings({
       setSettingsError(error instanceof Error ? error.message : "Unable to save your profile.")
     }
   }
+  const closeAccountDeletion = () => {
+    if (accountDeleting) return
+    setDeletePassword("")
+    setAccountDeleteError("")
+    setAccountDeleteOpen(false)
+  }
   const confirmAccountDeletion = async () => {
     if (accountDeleting) return
+    if (!deletePassword) {
+      setAccountDeleteError("Enter your password to confirm.")
+      return
+    }
     setAccountDeleting(true)
     setAccountDeleteError("")
     try {
-      await onDelete()
+      await onDelete(deletePassword)
     } catch (error) {
       setAccountDeleteError(
         error instanceof Error ? error.message : "Unable to delete your account.",
@@ -2017,25 +2028,13 @@ function Settings({
                 <strong>Delete account</strong>
                 <p>Permanently remove your account, recipes and favourites.</p>
               </div>
-              <Button
-                variant="danger"
-                onClick={() => {
-                  setAccountDeleteError("")
-                  setAccountDeleteOpen(true)
-                }}
-              >
+              <Button variant="danger" onClick={() => setAccountDeleteOpen(true)}>
                 <Icon name="trash" size={16} /> Delete account
               </Button>
             </div>
           </section>
           {accountDeleteOpen && (
-            <div
-              className="modal-backdrop"
-              role="presentation"
-              onClick={() => {
-                if (!accountDeleting) setAccountDeleteOpen(false)
-              }}
-            >
+            <div className="modal-backdrop" role="presentation" onClick={closeAccountDeletion}>
               <div
                 className="modal"
                 role="dialog"
@@ -2051,6 +2050,12 @@ function Settings({
                   This permanently deletes your account, recipes and favourites. This action cannot
                   be undone.
                 </p>
+                <Field
+                  label="Confirm with your password"
+                  type="password"
+                  value={deletePassword}
+                  onChange={setDeletePassword}
+                />
                 {accountDeleteError && (
                   <p className="field-error" role="alert">
                     {accountDeleteError}
@@ -2060,7 +2065,7 @@ function Settings({
                   <Button
                     variant="secondary"
                     disabled={accountDeleting}
-                    onClick={() => setAccountDeleteOpen(false)}
+                    onClick={closeAccountDeletion}
                   >
                     Cancel
                   </Button>
@@ -2733,9 +2738,9 @@ export default function App() {
             await updateProfile(token, profile)
             if (activeToken.current === token) setAuthUser({ ...authUser, ...profile })
           }}
-          onDelete={async () => {
+          onDelete={async (password) => {
             if (!token) throw new Error("Please sign in again.")
-            await deleteAccount(token)
+            await deleteAccount(token, password)
             if (activeToken.current !== token) return
             clearSession()
             requestRecipes(recipeRequest.search, 1)

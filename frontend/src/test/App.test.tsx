@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto"
 import userEvent from "@testing-library/user-event"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { render, screen, within } from "@testing-library/react"
+import { render, screen, waitFor, within } from "@testing-library/react"
 import App from "../App"
 import type { AuthResponse, UserProfile } from "../api/auth"
 import {
@@ -494,16 +494,24 @@ describe("RecipeHub frontend tests", () => {
   it("saves profile settings and deletes the account only after confirmation", async () => {
     const user = userEvent.setup()
     const { token } = mockAuthResponse()
+    const password = "TestPassword123!"
+
     fetchAuth.mockResolvedValueOnce(new Response(null, { status: 204 }))
     fetchAuth.mockResolvedValueOnce(new Response(null, { status: 204 }))
+
     render(<App />)
     await submitAuthForm(user)
+
     await user.click(await screen.findByRole("button", { name: "Open profile" }))
+
     const name = screen.getByLabelText("Display name")
     await user.clear(name)
     await user.type(name, "Jordan Lane")
+
     await user.click(screen.getByRole("button", { name: "Save changes" }))
+
     expect(await screen.findByRole("button", { name: "Changes saved" })).toBeInTheDocument()
+
     expect(fetchAuth).toHaveBeenNthCalledWith(
       3,
       "/api/auth/me",
@@ -520,18 +528,78 @@ describe("RecipeHub frontend tests", () => {
 
     await user.click(screen.getByRole("button", { name: "Delete account" }))
     expect(fetchAuth).toHaveBeenCalledTimes(3)
+
     let dialog = screen.getByRole("dialog", { name: "Delete your account?" })
+
     await user.click(within(dialog).getByRole("button", { name: "Cancel" }))
+    expect(dialog).not.toBeInTheDocument()
     expect(fetchAuth).toHaveBeenCalledTimes(3)
+
     await user.click(screen.getByRole("button", { name: "Delete account" }))
     dialog = screen.getByRole("dialog", { name: "Delete your account?" })
+
     await user.click(within(dialog).getByRole("button", { name: "Yes, delete my account" }))
+
+    expect(within(dialog).getByRole("alert")).toHaveTextContent("Enter your password to confirm.")
+    expect(fetchAuth).toHaveBeenCalledTimes(3)
+
+    await user.type(within(dialog).getByLabelText("Confirm with your password"), password)
+
+    await user.click(within(dialog).getByRole("button", { name: "Yes, delete my account" }))
+
     expect(fetchAuth).toHaveBeenNthCalledWith(4, "/api/auth/me", {
       method: "DELETE",
-      headers: { Authorization: `Bearer ${token}` },
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ password }),
     })
-    expectSignedOut()
-    expect(sessionStorage.getItem("recipehub-session")).toBeNull()
+
+    await waitFor(() => {
+      expectSignedOut()
+      expect(sessionStorage.getItem("recipehub-session")).toBeNull()
+    })
+  })
+
+  it("keeps the session after a rejected password and clears the password on cancel", async () => {
+    const user = userEvent.setup()
+    const { token } = mockAuthResponse()
+    let respond!: (response: Response) => void
+    fetchAuth.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          respond = resolve
+        }),
+    )
+    render(<App />)
+    await submitAuthForm(user)
+    await user.click(await screen.findByRole("button", { name: "Open profile" }))
+    const openDialog = screen.getByRole("button", { name: "Delete account" })
+    await user.click(openDialog)
+
+    const dialog = screen.getByRole("dialog", { name: "Delete your account?" })
+    await user.type(
+      within(dialog).getByLabelText("Confirm with your password"),
+      "WrongTestPassword!",
+    )
+    const confirm = within(dialog).getByRole("button", { name: "Yes, delete my account" })
+    await user.click(confirm)
+    expect(confirm).toBeDisabled()
+    await user.click(confirm)
+    expect(fetchAuth).toHaveBeenCalledTimes(3)
+
+    respond(Response.json({ message: "Password is incorrect." }, { status: 400 }))
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent("Password is incorrect.")
+    expect(sessionStorage.getItem("recipehub-session")).toBe(token)
+    expect(screen.getByRole("button", { name: "Open profile" })).toBeInTheDocument()
+
+    await user.click(within(dialog).getByRole("button", { name: "Cancel" }))
+    await user.click(openDialog)
+    const reopenedDialog = screen.getByRole("dialog", { name: "Delete your account?" })
+    expect(within(reopenedDialog).getByLabelText("Confirm with your password")).toHaveValue("")
+    expect(within(reopenedDialog).queryByRole("alert")).not.toBeInTheDocument()
+    expect(fetchAuth).toHaveBeenCalledTimes(3)
   })
 
   it("displays an error when the recipe API fails", async () => {

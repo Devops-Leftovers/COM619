@@ -113,10 +113,21 @@ export async function updateProfile(token: string, profile: ProfileUpdate): Prom
   if (!response.ok) throw new Error(`Unable to save your profile (${response.status}).`)
 }
 
-export async function deleteAccount(token: string): Promise<void> {
+export async function deleteAccount(token: string, password: string): Promise<void> {
   const response = await fetchAuth(apiUrl("/api/auth/me"), {
     method: "DELETE",
-    headers: { Authorization: `Bearer ${token}` },
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ password }),
   })
-  if (!response.ok) throw new Error(`Unable to delete your account (${response.status}).`)
+
+  if (response.status === 400) {
+    throw new Error("Password is incorrect.")
+  }
+
+  if (!response.ok) {
+    throw new Error(`Unable to delete your account (${response.status}).`)
+  }
 }
