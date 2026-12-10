@@ -62,12 +62,34 @@ namespace RecipeHub.Api.Controllers
         [HttpGet("me")]
         public async Task<IActionResult> Me()
         {
-            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)
-                         ?? User.FindFirstValue("sub");
-            var user = userId is null ? null : await userManager.FindByIdAsync(userId);
+            var user = await GetCurrentUserAsync();
             if (user is null) return Unauthorized();
 
             return Ok(new { user.Id, user.DisplayName, user.Email, user.Bio, user.DarkMode, user.Units });
+        }
+
+        [Authorize]
+        [HttpDelete("me")]
+        public async Task<IActionResult> DeleteMe([FromBody] DeleteAccountRequest request)
+        {
+            var user = await GetCurrentUserAsync();
+            if (user is null) return Unauthorized();
+
+            if (!await userManager.CheckPasswordAsync(user, request.Password))
+                return BadRequest(new { message = "Password is incorrect." });
+
+            var result = await userManager.DeleteAsync(user);
+            if (!result.Succeeded)
+                return Problem("Unable to delete your account.");
+
+            return NoContent();
+        }
+
+        private async Task<AppUser?> GetCurrentUserAsync()
+        {
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)
+                         ?? User.FindFirstValue("sub");
+            return userId is null ? null : await userManager.FindByIdAsync(userId);
         }
 
         private AuthResponse BuildResponse(AppUser user)

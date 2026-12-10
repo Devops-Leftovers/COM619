@@ -35,6 +35,8 @@ namespace RecipeHub.Api.Contracts.Auth
         [Required, EmailAddress] string Email,
         [Required] string Password);
 
+    public record DeleteAccountRequest([Required] string Password);
+
     public record AuthResponse(
         string Token,
         DateTime ExpiresAt,
