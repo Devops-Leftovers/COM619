@@ -21,7 +21,7 @@ updates:
     open-pull-requests-limit: 5
 
   - package-ecosystem: "nuget"
-    directory: "/backend/RecipeHubInfrastructure"
+    directory: "/backend/RecipeHub.Infrastructure"
     schedule:
       interval: "weekly"
     open-pull-requests-limit: 5
