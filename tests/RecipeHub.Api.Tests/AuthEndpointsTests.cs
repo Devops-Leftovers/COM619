@@ -172,5 +172,43 @@ namespace RecipeHub.Api.Tests
             var content = await response.Content.ReadAsStringAsync();
             Assert.Contains(email, content);
         }
+
+        [Theory]
+        [InlineData("")]
+        [InlineData("WrongPassword1")]
+        public async Task DeleteMe_RequiresCurrentPassword(string rejectedPassword)
+        {
+            using var registration = await RegisterAsync(NewEmail());
+            var auth = await registration.Content.ReadFromJsonAsync<AuthResponse>();
+            var authorization = new AuthenticationHeaderValue("Bearer", auth!.Token);
+
+            using var unauthorizedRequest = new HttpRequestMessage(HttpMethod.Delete, "/api/auth/me")
+            {
+                Content = JsonContent.Create(new DeleteAccountRequest { Password = ValidPassword })
+            };
+            using var unauthorized = await _client.SendAsync(unauthorizedRequest);
+            Assert.Equal(HttpStatusCode.Unauthorized, unauthorized.StatusCode);
+
+            using var rejectedRequest = new HttpRequestMessage(HttpMethod.Delete, "/api/auth/me")
+            {
+                Content = JsonContent.Create(new DeleteAccountRequest { Password = rejectedPassword })
+            };
+            rejectedRequest.Headers.Authorization = authorization;
+            using var rejected = await _client.SendAsync(rejectedRequest);
+            Assert.Equal(HttpStatusCode.BadRequest, rejected.StatusCode);
+
+            using var deleteRequest = new HttpRequestMessage(HttpMethod.Delete, "/api/auth/me")
+            {
+                Content = JsonContent.Create(new DeleteAccountRequest { Password = ValidPassword })
+            };
+            deleteRequest.Headers.Authorization = authorization;
+            using var deleted = await _client.SendAsync(deleteRequest);
+            Assert.Equal(HttpStatusCode.NoContent, deleted.StatusCode);
+
+            using var profileRequest = new HttpRequestMessage(HttpMethod.Get, "/api/auth/me");
+            profileRequest.Headers.Authorization = authorization;
+            using var profile = await _client.SendAsync(profileRequest);
+            Assert.Equal(HttpStatusCode.Unauthorized, profile.StatusCode);
+        }
     }
 }
