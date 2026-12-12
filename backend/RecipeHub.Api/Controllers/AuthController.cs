@@ -17,6 +17,7 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 using RecipeHub.Api.Contracts.Auth;
 using RecipeHub.Api.Services;
@@ -32,6 +33,8 @@ namespace RecipeHub.Api.Controllers
         ITokenService tokenService,
         AppDbContext db) : ControllerBase
     {
+
+        [EnableRateLimiting("auth")]
         [HttpPost("register")]
         public async Task<ActionResult<AuthResponse>> Register(RegisterRequest request)
         {
@@ -53,6 +56,7 @@ namespace RecipeHub.Api.Controllers
             return Ok(BuildResponse(user));
         }
 
+        [EnableRateLimiting("auth")]
         [HttpPost("login")]
         public async Task<ActionResult<AuthResponse>> Login(LoginRequest request)
         {
