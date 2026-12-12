@@ -1,4 +1,3 @@
-
 version: 2
 
 updates:
@@ -7,29 +6,37 @@ updates:
     schedule:
       interval: "weekly"
     open-pull-requests-limit: 5
+    groups:
+      all-updates:
+        patterns: ["*"]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: "nuget"
-    directory: "/backend/RecipeHub.Api"
+    directories:
+      - "/backend/RecipeHub.Api"
+      - "/backend/RecipeHub.Core"
+      - "/backend/RecipeHub.Infrastructure"
+      - "/tests/RecipeHub.Api.Tests"
     schedule:
       interval: "weekly"
     open-pull-requests-limit: 5
-
-  - package-ecosystem: "nuget"
-    directory: "/backend/RecipeHub.Core"
-    schedule:
-      interval: "weekly"
-    open-pull-requests-limit: 5
-
-  - package-ecosystem: "nuget"
-    directory: "/backend/RecipeHub.Infrastructure"
-    schedule:
-      interval: "weekly"
-    open-pull-requests-limit: 5
+    groups:
+      all-updates:
+        patterns: ["*"]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
       interval: "weekly"
     open-pull-requests-limit: 5
-
-
+    groups:
+      all-updates:
+        patterns: ["*"]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
