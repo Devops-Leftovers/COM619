@@ -1,7 +1,10 @@
 
 name: CI
 
-on: ["push", "pull_request"] # run on every push and on pull requests
+on:
+  push:
+    branches: [develop, main] # deploys happen from these branches
+  pull_request: # every PR is checked once before merging
 
 jobs:
   quality:
