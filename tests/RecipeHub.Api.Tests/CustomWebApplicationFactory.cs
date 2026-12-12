@@ -45,6 +45,7 @@ namespace RecipeHub.Api.Tests
             builder.UseEnvironment("Testing");
 
             // UseSetting is applied early enough for Program.cs to read these values.
+            builder.UseSetting("RateLimiting:AuthPermitLimit", "1000");
             builder.UseSetting("Jwt:Key", "test-only-signing-key-that-is-long-enough-for-hmac-sha256-1234567890");
             builder.UseSetting("Jwt:Issuer", "RecipeHub.Api");
             builder.UseSetting("Jwt:Audience", "RecipeHub.Frontend");
