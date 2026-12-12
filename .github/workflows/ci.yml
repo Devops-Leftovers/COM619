@@ -21,6 +21,11 @@ jobs:
       - name: Restore packages
         run: dotnet restore
 
+      - name: Check for vulnerable NuGet dependencies
+        run: |
+          dotnet list package --vulnerable --include-transitive | tee vulnerable.txt
+          ! grep -q "has the following vulnerable packages" vulnerable.txt
+
       - name: Check formatting (dotnet format)
         run: dotnet format --verify-no-changes --no-restore
 
@@ -92,6 +97,9 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Check for vulnerable npm dependencies
+        run: npm audit --audit-level=high --omit=dev
+
       - name: Run ESLint
         run: npm run lint
 
@@ -102,18 +110,6 @@ jobs:
         env:
           VITE_API_URL: ${{ vars.VITE_API_URL || 'https://recipehub-api-lucianc-dfbpdvadcndkerhz.switzerlandnorth-01.azurewebsites.net' }}
         run: npm run build
-
-      - name: Deploy frontend to Azure Static Web Apps
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && env.SWA_DEPLOYMENT_TOKEN != ''
-        env:
-          SWA_DEPLOYMENT_TOKEN: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN }}
-        uses: Azure/static-web-apps-deploy@v1
-        with:
-          azure_static_web_apps_api_token: ${{ env.SWA_DEPLOYMENT_TOKEN }}
-          action: upload
-          app_location: frontend/dist
-          output_location: ''
-          skip_app_build: true
 
   playwright:
     name: Playwright Acceptance Tests
@@ -153,6 +149,7 @@ jobs:
           path: frontend/playwright-report/
           retention-days: 30
           if-no-files-found: warn
+
   deploy-frontend:
     name: Deploy frontend
     needs: [frontend, playwright]
