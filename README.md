@@ -96,7 +96,7 @@ Status codes are consistent across the API: **401** not logged in, **400** inval
 
 - [.NET 10 SDK](https://dotnet.microsoft.com/download) and SQL Server LocalDB (included with Visual Studio)
 - [Node.js 22](https://nodejs.org/)
-- EF Core tools: `dotnet tool restore`
+- EF Core tools: `dotnet tool install --global dotnet-ef`
 
 ### API
 
@@ -147,12 +147,16 @@ The integration tests start the real API in memory and cover authentication, rec
 
 ## CI/CD pipeline
 
-`.github/workflows/ci.yml` runs on every push and pull request:
+`.github/workflows/ci.yml` runs once on every pull request, and on pushes to `develop` and `main`:
 
 1. **Build, lint and test (backend):** restore, `dotnet format` check, release build, tests with coverage
 2. **Frontend lint, format and build:** ESLint, Prettier check, production build
 3. **Playwright acceptance tests**, with the HTML report uploaded as an artifact
 4. **Deploy to Azure (API)** and **Deploy frontend:** only on pushes to `develop` or `main`, and only after the jobs above pass
+
+Security checks: the build fails if `dotnet list package --vulnerable` or `npm audit` (production dependencies) finds a known high-severity vulnerability.
+
+Dependabot opens weekly grouped update PRs for NuGet, npm and GitHub Actions; major-version updates are deferred and reviewed manually.
 
 Deployment uses **OpenID Connect**: GitHub requests a short-lived token from Microsoft Entra ID, so no Azure passwords or publish profiles are stored in GitHub. The deployment identity only has the *Website Contributor* role on the project's resource group. Database migrations are applied automatically when the API starts.
 
@@ -160,7 +164,7 @@ Deployment uses **OpenID Connect**: GitHub requests a short-lived token from Mic
 
 - `/health` reports the API's status and checks the database connection
 - Application Insights collects requests, failures and response times from the API
-- An availability test pings `/health`, and alerts notify the team when it fails
+- An Application Insights availability test and alert rules were used during development. The availability test was later disabled because its frequent `/health` calls, which include a database check, used up the free database and App Service quotas (see [Known limitations](#known-limitations)).
 
 ## Security
 
@@ -172,6 +176,8 @@ Deployment uses **OpenID Connect**: GitHub requests a short-lived token from Mic
 - HTTPS only, TLS 1.2 minimum, FTP and basic-auth publishing disabled on App Service
 - Account deletion requires the current password
 - NuGet audit warnings are acted on (for example, a vulnerable transitive package was pinned to a patched version)
+- Login and register are rate-limited to 10 requests per minute per IP address (HTTP 429 above the limit), to prevent password brute-forcing
+- Automated dependency scanning in CI and Dependabot updates
 
 ## Team workflow
 
@@ -189,6 +195,7 @@ Full details are in [CONTRIBUTING.md](CONTRIBUTING.md). Meeting notes are in [`d
 ## Known limitations
 
 - **Free-tier hosting:** the App Service F1 plan has no "Always On" and a daily CPU quota, and Azure SQL's free serverless tier auto-pauses. This keeps the project at no cost but causes slow first requests and, under heavy use, the app being stopped until the quota resets. A Basic (B1) plan with Always On would remove both.
+- **Free database allowance:** Azure SQL's free offer includes a monthly compute allowance. Constant health checks used it up in December, which paused the database and took the API offline. Overage billing was enabled as a temporary fix, and Basic App Service plans were not available because Azure for Students has no quota for them.
 - **Shared staging and production:** `develop` and `main` deploy to the same apps. Separate staging resources (or deployment slots on a paid plan) would be the next step.
 - **Photos** are stored as URLs; uploading images to Azure Blob Storage is planned future work.
 - **Comments** on recipes are currently kept in the browser only.
@@ -199,8 +206,8 @@ Full details are in [CONTRIBUTING.md](CONTRIBUTING.md). Meeting notes are in [`d
 |---|---|
 | Lucian Ciuraru | Backend API, Azure infrastructure, CI/CD |
 | Parsa Bozorgpour | Frontend (React) and UI design |
-| Amir Ansariesfad | Project management, documentation, monitoring and testing |
-| Ayman | Backend features, security and documentation |
+| Amirhossein Ansariesfad | Project management, documentation, monitoring and testing |
+| Ayman Alaoudi Ismaili | Security, DevOps (Dependabot, CI) and backend features |
 
 ## Licence
 
