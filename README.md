@@ -1,5 +1,7 @@
 # RecipeHub
 
+Current release: [v1.0.0](https://github.com/Devops-Leftovers/COM619/releases/tag/v1.0.0)
+
 RecipeHub is a recipe-sharing web app built by a team of four students for the **COM619 DevOps** module at Solent University. Anyone can browse and search community recipes; signed-in users can publish their own recipes, keep private ones, save favourites and manage their account.
 
 The project's focus is the **DevOps lifecycle** around the app: version control and code review, automated testing, continuous integration and deployment to Azure, and monitoring in production.
